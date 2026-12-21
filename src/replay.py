@@ -25,26 +25,44 @@ class Action:
     target: int | None = None
 
 
+def parse_cards(text):
+    """Split a string such as '7d5h9d' into two-character cards."""
+    if not text or len(text) % 2:
+        raise ValueError(f"Expected rank and suit pairs, got {text!r}")
+    cards = tuple(text[i:i + 2] for i in range(0, len(text), 2))
+    for rank, suit in cards:
+        if rank not in "23456789TJQKA" or suit not in "cdhs":
+            raise ValueError(f"Invalid card {rank}{suit}")
+    return cards
+
+
 def parse_action(raw: str) -> Action:
     """Decode the action syntax. The table determines whether cc is a call."""
-    def cards(text):
-        if len(text) % 2:
-            raise ValueError(f"Invalid cards in {raw}")
-        return tuple(text[i:i+2] for i in range(0, len(text), 2))
-
     match raw.split():
         case ["d", "dh", seat, text] if seat in SEATS:
-            return Action("dh", seat, cards(text))
+            return Action("dh", seat, parse_cards(text))
         case ["d", "db", text]:
-            return Action("db", cards=cards(text))
+            return Action("db", cards=parse_cards(text))
         case [seat, "cbr", amount] if seat in SEATS:
             return Action("cbr", seat, target=int(amount))
         case [seat, "sm", text] if seat in SEATS:
-            return Action("sm", seat, cards(text))
+            return Action("sm", seat, parse_cards(text))
         case [seat, code] if seat in SEATS and code in ("cc", "f", "sm"):
             return Action(code, seat)
         case _:
             raise ValueError(f"Unsupported PHH action {raw!r}")
+
+
+def extract_hole_cards(actions):
+    """Map seats to the private cards dealt in the supplied action prefix."""
+    holes = {}
+    for raw in actions:
+        if raw.split()[:2] == ["d", "dh"]:
+            action = parse_action(raw)
+            if len(action.cards) != 2 or action.seat in holes:
+                raise ValueError(f"Unexpected private deal {raw!r}")
+            holes[action.seat] = action.cards
+    return holes
 
 
 @dataclass(frozen=True)
@@ -91,7 +109,8 @@ class State:
         return min(self.stacks[i], max(self.contributions) - self.contributions[i])
 
 
-def initialize(hand):
+def new_state(hand):
+    """Post the blinds and leave all cards undealt."""
     blinds = tuple(hand["blinds_or_straddles"])
     stacks = tuple(hand["starting_stacks"])
     if (hand["variant"] != "NT" or len(hand["players"]) != 6 or any(hand["antes"])
@@ -106,29 +125,18 @@ def updated(values, i, value):
     return values[:i] + (value,) + values[i+1:]
 
 
-def apply_action(state, action):
-    """Return the new table and a human-readable event name."""
-    if action.code == "db":
-        board = state.board + action.cards
-        if len(action.cards) != (1 if state.board else 3) or len(board) > 5:
-            raise ValueError("Unexpected board deal")
-        return replace(state, board=board, contributions=(0,) * 6), "board"
+def deal_board(state, cards):
+    """Add the flop, turn or river and start a fresh betting round."""
+    expected = 1 if state.board else 3
+    if len(cards) != expected or len(state.board) == 5:
+        raise ValueError("Unexpected board deal")
+    return replace(state, board=state.board + cards, contributions=(0,) * 6)
 
+
+def apply_bet(state, action):
+    """Resolve cc or cbr and move only the additional chips into the pot."""
     seat = action.seat
     i = SEATS.index(seat)
-    if seat not in state.active:
-        raise ValueError(f"{seat} has already left the hand")
-    if action.code == "dh":
-        holes = updated(state.holes, i, action.cards)
-        return replace(state, holes=holes), "deal"
-    if action.code == "sm" and action.cards:
-        if set(action.cards) != set(state.holes[i]):
-            raise ValueError(f"Shown cards disagree with the deal for {seat}")
-        return replace(state, shown=state.shown + (seat,)), "show"
-    if action.code in ("f", "sm"):
-        active = tuple(p for p in state.active if p != seat)
-        return replace(state, active=active), "fold" if action.code == "f" else "muck"
-
     committed = state.contributions[i]
     call_cost = state.to_call(seat)
     if action.code == "cc":
@@ -155,6 +163,30 @@ def apply_action(state, action):
     ), kind
 
 
+def apply_action(state, action):
+    """Return the new table and a human-readable event name."""
+    if action.code == "db":
+        return deal_board(state, action.cards), "board"
+
+    seat = action.seat
+    if seat not in state.active:
+        raise ValueError(f"{seat} is not active")
+    i = SEATS.index(seat)
+    if action.code == "dh":
+        if len(action.cards) != 2 or state.holes[i]:
+            raise ValueError(f"Unexpected private deal for {seat}")
+        holes = updated(state.holes, i, action.cards)
+        return replace(state, holes=holes), "deal"
+    if action.code == "sm" and action.cards:
+        if set(action.cards) != set(state.holes[i]):
+            raise ValueError(f"Shown cards disagree with the deal for {seat}")
+        return replace(state, shown=state.shown + (seat,)), "show"
+    if action.code in ("f", "sm"):
+        active = tuple(p for p in state.active if p != seat)
+        return replace(state, active=active), "fold" if action.code == "f" else "muck"
+    return apply_bet(state, action)
+
+
 @dataclass(frozen=True)
 class Frame:
     number: int
@@ -163,9 +195,9 @@ class Frame:
     state: State
 
 
-def replay(hand):
+def replay_hand(hand):
     """Frame 0 includes blinds. Frame n follows the nth recorded action."""
-    state = initialize(hand)
+    state = new_state(hand)
     frames = [Frame(0, "blinds", "blinds", state)]
     for number, raw in enumerate(hand["actions"], start=1):
         try:
@@ -174,6 +206,11 @@ def replay(hand):
             raise ValueError(f"{hand['source_path']} action {number} ({raw}): {exc}") from exc
         frames.append(Frame(number, raw, kind, state))
     return frames
+
+
+# Preserve imports from the original replay walkthrough.
+initialize = new_state
+replay = replay_hand
 
 
 def settle(hand, state):

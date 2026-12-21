@@ -1,7 +1,10 @@
 import unittest
 from pathlib import Path
 
-from src.replay import SEATS, decisions, parse_action, read_hand, replay, settle
+from src.replay import (
+    SEATS, decisions, deal_board, extract_hole_cards, new_state, parse_action,
+    parse_cards, read_hand, replay_hand, settle,
+)
 
 DATA = Path(__file__).resolve().parents[1] / "data/raw/pluribus"
 
@@ -13,7 +16,32 @@ def load(relative_path):
 class ReplayTests(unittest.TestCase):
     def setUp(self):
         self.hand = load("100/0.phh")
-        self.frames = replay(self.hand)
+        self.frames = replay_hand(self.hand)
+
+    def test_private_deals_only_include_actions_seen(self):
+        actions = self.hand["actions"]
+        self.assertEqual(parse_cards("TcQc"), ("Tc", "Qc"))
+        self.assertEqual(extract_hole_cards(actions[:1]), {"p1": ("Tc", "Qc")})
+        self.assertEqual(extract_hole_cards(actions), dict(zip(SEATS, self.frames[6].state.holes)))
+        for text in ("T", "TcQ", "Xc", "Qx"):
+            with self.subTest(text=text), self.assertRaises(ValueError):
+                parse_cards(text)
+
+    def test_board_steps_preserve_chips_and_prior_frames(self):
+        start = new_state(self.hand)
+        flop = deal_board(start, parse_cards("7d5h9d"))
+        turn = deal_board(flop, parse_cards("7c"))
+        river = deal_board(turn, parse_cards("Qh"))
+        self.assertEqual(start.board, ())
+        self.assertEqual(flop.street, "flop")
+        self.assertEqual(turn.street, "turn")
+        self.assertEqual(river.board, ("7d", "5h", "9d", "7c", "Qh"))
+        self.assertEqual(river.stacks, start.stacks)
+        self.assertEqual(river.pot, start.pot)
+        with self.assertRaises(ValueError):
+            deal_board(start, parse_cards("7c"))
+        with self.assertRaises(ValueError):
+            deal_board(river, parse_cards("8c"))
 
     def test_dealing_and_blinds(self):
         start = self.frames[0].state
@@ -61,12 +89,12 @@ class ReplayTests(unittest.TestCase):
         self.assertNotIn("holes", row)
         self.assertNotIn("finishing_stacks", row)
         alternate = dict(self.hand, actions=self.hand["actions"][:7] + ["p4 f"])
-        other = list(decisions(alternate, replay(alternate)))[-1]
+        other = list(decisions(alternate, replay_hand(alternate)))[-1]
         self.assertEqual(dict(row, label="fold"), other)
 
     def test_all_in_show_before_runout(self):
         hand = load("78/57.phh")
-        frames = replay(hand)
+        frames = replay_hand(hand)
         end = frames[-1].state
         self.assertEqual(end.shown, ("p2", "p6"))
         self.assertEqual(end.board, ("7h", "Ts", "8c", "6s", "Qh"))
@@ -76,7 +104,7 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(list(decisions(hand, frames))[-1]["label"], "call")
 
     def test_muck_and_unknown_actions(self):
-        end = replay(load("61/137.phh"))[-1]
+        end = replay_hand(load("61/137.phh"))[-1]
         self.assertEqual(end.kind, "muck")
         self.assertEqual(end.state.active, ("p2",))
         with self.assertRaises(ValueError):
@@ -88,7 +116,7 @@ class ReplayTests(unittest.TestCase):
         count = 0
         for path in paths:
             hand = read_hand(path, DATA)
-            frames = replay(hand)
+            frames = replay_hand(hand)
             self.assertEqual(len(frames), len(hand["actions"]) + 1)
             for frame in frames:
                 state = frame.state

@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Poker ML · Stage 1
 
 Open the extracted **poker-ml** folder in VS Code. Install the Microsoft Python and Jupyter extensions. Use a Python 3.11 or newer interpreter for the built-in TOML reader.
@@ -28,3 +29,6 @@ Run `.venv/bin/python -m unittest discover -s tests -v` from the project folder 
 The raw hands are the Pluribus subset of the [PHH dataset](https://github.com/uoftcprg/phh-dataset/tree/e01f44652afcbb6052a0af19beb1ed3eda80fea4/data/pluribus) from the 2019 Brown and Sandholm experiment. See DATA_LICENSE.txt. Treat data/raw as read-only. The included .gitignore keeps the virtual environment and data out of future Git commits. If you clone your own repository elsewhere, copy the upstream pluribus folder into data/raw.
 
 [PHH action reference](https://phh.readthedocs.io/en/stable/required.html)
+=======
+# river_lens
+>>>>>>> f59f07c5653e524ef0aa9f000c9f4d2860488e96
