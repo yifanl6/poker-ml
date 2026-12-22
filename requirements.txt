@@ -2,3 +2,6 @@ pandas>=2.2,<4
 ipykernel>=6,<8
 eval7==0.1.11
 tqdm>=4.66,<5
+scikit-learn==1.9.1
+matplotlib>=3.8,<4
+xgboost==3.2.0
