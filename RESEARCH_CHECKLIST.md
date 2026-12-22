@@ -11,7 +11,7 @@
 | 10–12 | Encode within-hand sequences and compare MLP, ordered GRU and shuffled GRU | Complete |
 | [13a · Probability audit](notebooks/13_probability_audit.ipynb) | Evaluate probability quality, uncertainty and calibration | Complete |
 | [13b · GRU optimization](notebooks/13b_gru_optimization.ipynb) | Compare controlled tuning with the original GRU on held-out families | Complete |
-| 14 · Cross-hand sequences | Test whether earlier completed hands add information and whether their order matters | Planned |
+| [14 · Cross-hand sequences](notebooks/14_cross_hand_sequences.ipynb) | Test whether earlier completed hands add information and whether their order matters | Complete |
 | 15 · Interpretability | Investigate what actions and variables influence the selected models | Planned |
 | 16 · Probability calibration | Assess and, if useful, correct probability errors within training folds | Planned |
 | 17 · Final evaluation | Lock the analysis and confirm performance on fresh recording families | Planned |
@@ -34,8 +34,11 @@ Only outer fold 4 changed settings for either task. Keep the original 16-unit be
 
 ### 14–16 · Investigate behavior and reliability
 
-- [ ] Build chronological sequences for the same opponent across earlier completed hands in the same recording. Track identity as seats rotate, allow cold starts and test for leakage.
-- [ ] Compare the current-hand model with ordered and shuffled histories for both targets. Isolate the role of prior wins and losses. Count hands following large losses and avoid inferring a mental state from correlations.
+- [x] Build chronological sequences for the same opponent across earlier completed hands in the same recording. Track identity as seats rotate, allow cold starts and test for leakage.
+- [x] Compare the current-hand model with ordered and shuffled histories for both targets. Isolate the role of prior wins and losses. Count hands following large losses and avoid inferring a mental state from correlations.
+
+Ordered history did not reliably improve betting predictions and worsened hand-strength log loss. Keep the current-hand GRU for the next interpretability experiment. For humans after a large loss, the matched betting gap was +3.57 percentage points and the gap after subtracting current-hand forecasts was −0.41 points (95% interval −8.70 to +6.77).
+
 - [ ] Test removal of actions, streets and feature groups on matched observations. Compare permutation importance with integrated gradients.
 - [ ] Check calibration by street, position, pot size and bet size where visible. Compare untouched probabilities with Platt scaling, isotonic regression and temperature scaling fitted on inner held-out predictions.
 

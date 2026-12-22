@@ -58,11 +58,11 @@ def logits(model, data):
     return torch.cat([model(x, seq, lengths) for x, seq, lengths, _ in loader(data, 512, 0)])
 
 
-def fit(data, name, seed, *, validation=None, epochs=None, cfg=DEFAULT):
+def fit(data, name, seed, *, validation=None, epochs=None, cfg=DEFAULT, factory=initialize):
     """Either select an epoch by inner loss, or refit with a fixed budget."""
     if (validation is None) == (epochs is None):
         raise ValueError("Provide either inner validation or a fixed epoch count")
-    model = initialize(data, name, seed, cfg)
+    model = factory(data, name, seed, cfg)
     optimizer = torch.optim.AdamW(model.parameters(), lr=cfg.lr, weight_decay=cfg.weight_decay)
     batches = loader(data, cfg.batch_size, seed, training=True)
     best, best_loss, history = 0, float("inf"), []
