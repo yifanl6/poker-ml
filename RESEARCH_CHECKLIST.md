@@ -12,10 +12,10 @@
 | [13a · Probability audit](notebooks/13_probability_audit.ipynb) | Evaluate probability quality, uncertainty and calibration | Complete |
 | [13b · GRU optimization](notebooks/13b_gru_optimization.ipynb) | Compare controlled tuning with the original GRU on held-out families | Complete |
 | [14 · Cross-hand sequences](notebooks/14_cross_hand_sequences.ipynb) | Test whether earlier completed hands add information and whether their order matters | Complete |
-| 15 · Interpretability | Investigate what actions and variables influence the selected models | Planned |
-| 16 · Probability calibration | Assess and, if useful, correct probability errors within training folds | Planned |
-| 17 · Final evaluation | Lock the analysis and confirm performance on fresh recording families | Planned |
-| 18 · Inference | Save models and processors and verify new predictions after reloading | Planned |
+| [15 · Model interpretability](notebooks/15_model_interpretability.ipynb) | Explain the two current-hand GRUs using action deletion, permutation and integrated gradients | Complete |
+| [16 · Probability calibration](notebooks/16_probability_calibration.ipynb) | Compare three calibration methods on unseen recording families within development | Complete |
+| [17 · Final evaluation](notebooks/17_final_evaluation.ipynb) | Lock the analysis and summarize development forecasts | Development complete · Independent confirmation pending |
+| [18 · Inference](notebooks/18_inference.ipynb) | Package the two GRU ensembles and verify predictions from public prefixes | Complete |
 
 ### 13a · Compare the existing models
 
@@ -39,25 +39,40 @@ Only outer fold 4 changed settings for either task. Keep the original 16-unit be
 
 Ordered history did not reliably improve betting predictions and worsened hand-strength log loss. Keep the current-hand GRU for the next interpretability experiment. For humans after a large loss, the matched betting gap was +3.57 percentage points and the gap after subtracting current-hand forecasts was −0.41 points (95% interval −8.70 to +6.77).
 
-- [ ] Test removal of actions, streets and feature groups on matched observations. Compare permutation importance with integrated gradients.
-- [ ] Check calibration by street, position, pot size and bet size where visible. Compare untouched probabilities with Platt scaling, isotonic regression and temperature scaling fitted on inner held-out predictions.
+- [x] Test removal of actions, streets and feature groups on matched observations. Compare permutation importance with integrated gradients.
+
+Zeroing the recurrent state raised held-out log loss by 0.0691 for betting and 0.0042 for hero ahead. Actor role and mathematical strength respectively led the permutation and integrated gradients rankings. No identical action and street pattern had alternative roles within a fold, so role sensitivity cannot establish an independent effect of who acted.
+
+- [x] Check calibration by street, position, pot size and bet size where visible. Compare untouched probabilities with Platt scaling, isotonic regression and temperature scaling fitted on inner held-out predictions.
+
+Retain the original current-hand GRU probabilities for both tasks. No correction reliably reduced held-out log loss. Check the 1.75 percentage point underprediction of bets in pots above 10 and up to 20 BB on fresh families. This subgroup finding is exploratory.
 
 ### 17–18 · Confirm and package the forecasts
 
-- [ ] Freeze model choices, preprocessing, estimands and metrics. Notebook 07 previously examined the original reserved recordings. Use fresh recording families for independent confirmation and report paired intervals.
-- [ ] Save weights, feature order, scaling, event vocabulary, calibration maps and versions. Verify that reloaded predictions reproduce held-out examples at the correct information cutoff.
+- [x] Freeze model choices, preprocessing, prediction cutoffs and metrics in [evaluation v1](config/evaluation_v1.json). Report paired development intervals and refit the six GRUs on all 57 development families.
+- [ ] Confirm performance on fresh recording families. The 10 families previously examined in Notebook 07 remain excluded. Verify provenance and hand overlap before evaluating a new cohort.
+
+The development GRU reduced log loss relative to XGBoost by 0.01600 for opponent betting (95% interval 0.01332 to 0.01863) and 0.00227 for hero ahead (−0.00214 to 0.00671). The hero comparison remains uncertain. These results use out-of-fold predictions.
+
+- [x] Save weights, feature order, scaling, event vocabulary, identity calibration and versions in the [inference bundle](artifacts/gru_v1.zip). Verify both the six full-development refits and the 30 held-out fold models. Rebuild all 20,753 decision inputs from their PHH prefixes.
+
+Use [Predictor](src/inference.py) with hero cards and public actions. The packaged refits are for inference. Keep using out-of-fold predictions for development comparisons.
 
 ## Phase 2 · Decision intelligence
 
 **Question.** Which legal action has the highest expected value under stated assumptions about the opponents and future play?
 
-- [ ] **19 · Opponent ranges.** Estimate probabilities over legal two-card holdings using public actions, hero cards and board blockers. Evaluate the probability assigned to actual holdings.
-- [ ] **20 · Multiway inference.** Combine compatible holdings without duplicating cards. Estimate which player leads and allow ties.
-- [ ] **21 · Showdown equity.** Enumerate or simulate legal remaining cards. Check tie-adjusted pot shares against exact small examples, including split and side pots.
-- [ ] **22 · Opponent responses.** Model legal responses conditional on action, wager size, position, stacks and history. The opening-bet model alone cannot estimate responses to a hypothetical raise.
-- [ ] **23 · Expected value.** Estimate net returns in big blinds for legal actions under explicit future strategies, including future costs, fold probability and uncertainty.
-- [ ] **24 · Bet sizing.** Compare legal raise sizes, report uncertainty and flag actions with too few comparable examples.
-- [ ] **25 · Strategy evaluation.** Measure profitability and decision regret against known policies in simulation. Historical records reveal only the outcome of the action taken. State assumptions for any off-policy estimates.
+| Notebook | Purpose | Status |
+| --- | --- | --- |
+| [19_multiway_decisions](notebooks/19_multiway_decisions.ipynb) | Expand beyond heads-up opening bets to every pre-action state and live opponent. | Complete |
+| `20_opponent_ranges` | Predict distributions over legal hidden holdings using visible cards, blockers and public actions. Measure probability assigned to actual holdings. | Planned |
+| `21_equity_simulation` | Run conditional Monte Carlo simulations over compatible opponent holdings and remaining board cards. Check split-pot shares against exact examples. | Planned |
+| `22_action_response` | Predict fold, check, call, bet or raise conditional on the actions available to each opponent. | Planned |
+| `23_bet_sizing` | Model responses to different legal sizes and flag sizes with little historical support. | Planned |
+| `24_expected_value` | Compare legal actions and optimize sizing under explicit assumptions about future play and chip costs. | Planned |
+| `25_strategy_evaluation` | Evaluate decisions, simulation assumptions, profitability and regret against known policies. Account for unobserved alternatives in historical play. | Planned |
+
+Notebook 19 preserves the 57 development families and five folds. The 2,777 multiway postflop decisions come from 465 distinct hands. Only 59 face a raise, including no observed calls. Keep rare situations visible when evaluating response and sizing models.
 
 ## Phase 3 · Interactive replay application
 
