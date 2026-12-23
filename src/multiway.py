@@ -205,8 +205,8 @@ class BettingRound:
             self.pending.clear()
 
 
-def public_response(actions):
-    """Identify the next actor and rebuild a decision without any hole cards."""
+def public_round(actions):
+    """Replay a public prefix and retain the turn queue for hypothetical actions."""
     actions = list(actions)
     for raw in actions:
         fields = raw.split()
@@ -234,6 +234,12 @@ def public_response(actions):
     s = frames[-1].state
     if len(set(s.board)) != len(s.board):
         raise ValueError("Duplicate visible card")
+    return s, tracker
+
+
+def public_response(actions):
+    """Identify the next actor and rebuild a decision without any hole cards."""
+    s, tracker = public_round(actions)
     row, rivals = tracker.view(s)
     row.pop("hero_cards")
     return row, rivals

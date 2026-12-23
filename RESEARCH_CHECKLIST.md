@@ -69,7 +69,7 @@ Use [Predictor](src/inference.py) with hero cards and public actions. The packag
 | [21_equity_simulation](notebooks/21_equity_simulation.ipynb) | Simulate compatible holdings and remaining board cards. Verify split-pot shares and compare range assumptions. | Complete |
 | [22_action_response](notebooks/22_action_response.ipynb) | Predict fold, check, call, bet or raise for the next actor using the legal action set and public history. | Complete |
 | [23_bet_sizing](notebooks/23_bet_sizing.ipynb) | Model responses to different legal sizes and flag sizes with little historical support. | Complete |
-| `24_expected_value` | Compare legal actions and optimize sizing under explicit assumptions about future play and chip costs. | Planned |
+| [24_expected_value](notebooks/24_expected_value.ipynb) | Compare legal actions and optimize sizing under explicit assumptions about future play and chip costs. | Complete |
 | `25_strategy_evaluation` | Evaluate decisions, simulation assumptions, profitability and regret against known policies. Account for unobserved alternatives in historical play. | Planned |
 
 Notebook 19 preserves the 57 development families and five folds. The 2,777 multiway postflop decisions come from 465 distinct hands. Only 59 face a raise, including no observed calls. Keep rare situations visible when evaluating response and sizing models.
@@ -83,6 +83,8 @@ Notebook 22 verified [public response probabilities](src/response.py) for all 74
 Use the [public model](artifacts/response_v1.json.gz) for new prefixes and matching fold models for branches in development recordings. In Notebook 23, compare against size-independent controls and measure historical support by situation and size. Action values will also need responses conditional on hidden holdings, future chip costs and side-pot eligibility.
 
 Notebook 23 found an average log loss reduction of 0.00980 (95% interval 0.00683 to 0.01267) from including price, with no clear gain over Notebook 22. Use [sizing neighborhoods](src/sizing.py) for historical support. No multiway postflop raise response met the exploratory threshold of 30 hands and 10 families within 0.10 pot fractions.
+
+Notebook 24 compares legal postflop actions using [a bounded betting tree](src/expected_value.py). On river 100_11 the top covered choice switches from checking to a quarter-pot bet when hero always calls a raise. On flop 100_3 the call estimate changed sign across seeds and all raises failed the support screen. These decision values depend on the assumed continuation and are not realized profits.
 
 ## Phase 3 · Interactive replay application
 
