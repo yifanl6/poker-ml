@@ -66,7 +66,7 @@ Use [Predictor](src/inference.py) with hero cards and public actions. The packag
 | --- | --- | --- |
 | [19_multiway_decisions](notebooks/19_multiway_decisions.ipynb) | Expand beyond heads-up opening bets to every pre-action state and live opponent. | Complete |
 | [20_opponent_ranges](notebooks/20_opponent_ranges.ipynb) | Predict distributions over legal hidden holdings using visible cards, blockers and public actions. Measure probability assigned to actual holdings. | Complete |
-| `21_equity_simulation` | Run conditional Monte Carlo simulations over compatible opponent holdings and remaining board cards. Check split-pot shares against exact examples. | Planned |
+| [21_equity_simulation](notebooks/21_equity_simulation.ipynb) | Simulate compatible holdings and remaining board cards. Verify split-pot shares and compare range assumptions. | Complete |
 | `22_action_response` | Predict fold, check, call, bet or raise conditional on the actions available to each opponent. | Planned |
 | `23_bet_sizing` | Model responses to different legal sizes and flag sizes with little historical support. | Planned |
 | `24_expected_value` | Compare legal actions and optimize sizing under explicit assumptions about future play and chip costs. | Planned |
@@ -74,7 +74,11 @@ Use [Predictor](src/inference.py) with hero cards and public actions. The packag
 
 Notebook 19 preserves the 57 development families and five folds. The 2,777 multiway postflop decisions come from 465 distinct hands. Only 59 face a raise, including no observed calls. Keep rare situations visible when evaluating response and sizing models.
 
-Notebook 20 estimates a [range per opponent](src/ranges.py). Adding postflop actions reduced multiway log loss by 0.04834 compared with preflop actions alone (paired 95% interval 0.03442 to 0.06090). The 90% sets covered 95.15% of recorded holdings. In Notebook 21, check sensitivity to range concentration and require mutually compatible holdings. Use the matching fold model for development evaluation and the [full model](artifacts/ranges_v1.json.gz) for new hands.
+Notebook 20 estimates a [range per opponent](src/ranges.py). Adding postflop actions reduced multiway log loss by 0.04834 compared with preflop actions alone (paired 95% interval 0.03442 to 0.06090). The 90% sets covered 95.15% of recorded holdings. Use the matching fold model for development evaluation and the [full model](artifacts/ranges_v1.json.gz) for new hands.
+
+Notebook 21 [simulated showdown shares](src/equity.py) for 24,328 postflop decisions. Across 2,777 multiway decisions, action-based ranges reduced mean squared error by 0.01039 relative to uniform dealing (paired 95% interval 0.00844 to 0.01252). The reference integrates every legal runout given the recorded live hands. Narrowing the ranges gave no clear improvement. Keep the original ranges and use the saved development forecasts in `data/processed/equity/oof.csv.gz`. Reserve `reference.csv.gz` for evaluation.
+
+Notebook 22 will model legal responses. The equity estimates assume all live seats share eligibility for one pot and reach showdown. Action values also require response probabilities, future chip costs and side-pot eligibility.
 
 ## Phase 3 · Interactive replay application
 
