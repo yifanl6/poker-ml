@@ -1,0 +1,531 @@
+import React, { useEffect, useRef, useState } from "react"
+import {
+  Bookmark,
+  Plus,
+  ChartNoAxesCombined,
+  Layers,
+  ChevronDown,
+  CircleHelp,
+  X,
+  Undo2,
+  Trash2,
+  Check,
+  RefreshCw,
+} from "lucide-react"
+import { examples, request, pretty, seats, positions, suits, nameOf, describe } from "./hands"
+import { Moves, Playback } from "./Controls"
+import { Card, PokerTable } from "./Table"
+import { Analysis } from "./Analysis"
+import { Research } from "./Research"
+
+function Modal({ title, close, children }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    ref.current.showModal()
+    return () => ref.current?.close()
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      onCancel={close}
+      aria-label={title}
+      onClick={(e) => {
+        if (e.target === ref.current) close()
+      }}
+    >
+      <div className="sheet">
+        <div className="spread">
+          <h2>{title}</h2>
+          <button className="icon" aria-label="Close dialog" onClick={close}>
+            <X />
+          </button>
+        </div>
+        {children}
+      </div>
+    </dialog>
+  )
+}
+function Deck({ state, deal, confirm }) {
+  const [hero, setHero] = useState("p6"),
+    [selected, setSelected] = useState([])
+  const count = deal ? (state.board.length ? 1 : 3) : 2
+  const used = deal ? [...state.hero_cards, ...state.board] : []
+  return (
+    <>
+      {!deal && (
+        <label className="spread">
+          Hero position
+          <select value={hero} onChange={(e) => setHero(e.target.value)}>
+            {seats.map((s, i) => (
+              <option key={s} value={s}>
+                {s} · {positions[i]}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <div className="spread">
+        <strong>
+          Select {count} {deal ? "community" : "hole"} card{count > 1 ? "s" : ""}
+        </strong>
+        <small>
+          {selected.length} / {count}
+        </small>
+      </div>
+      <div className="deck">
+        {Object.keys(suits).flatMap((s) =>
+          "AKQJT98765432".split("").map((r) => {
+            const card = r + s,
+              on = selected.includes(card)
+            return (
+              <button
+                key={card}
+                aria-label={card}
+                aria-pressed={on}
+                disabled={used.includes(card) || (!on && selected.length >= count)}
+                onClick={() =>
+                  setSelected(on ? selected.filter((c) => c !== card) : [...selected, card])
+                }
+              >
+                <Card code={card} small />
+              </button>
+            )
+          }),
+        )}
+      </div>
+      <button
+        className="primary"
+        disabled={selected.length !== count}
+        onClick={() => confirm(hero, selected.join(""))}
+      >
+        {deal ? "Deal cards" : "Start hand"}
+      </button>
+    </>
+  )
+}
+
+function LibraryView({ saved, load, remove, unavailable }) {
+  const [id, setId] = useState(null)
+  return (
+    <main>
+      <div className="heading">
+        <h1>Saved hands</h1>
+      </div>
+      {unavailable ? (
+        <p className="error">{unavailable}</p>
+      ) : !saved.length ? (
+        <p>Use Save hand in the replayer to bookmark a decision.</p>
+      ) : null}
+      {saved.map((s) => (
+        <div className="savedRow panel" key={s.id}>
+          <button onClick={() => load(s)}>
+            <div className="inline">
+              {s.hand.cards.match(/../g).map((c) => (
+                <Card key={c} code={c} small />
+              ))}
+            </div>
+            <div>
+              <h3>{s.title}</h3>
+              <small>
+                Action {s.cursor} of {s.hand.actions.length} ·{" "}
+                {new Date(s.created_at).toLocaleDateString()}
+              </small>
+            </div>
+          </button>
+          <button className="icon" aria-label={"Delete " + s.title} onClick={() => setId(s.id)}>
+            <Trash2 />
+          </button>
+        </div>
+      ))}
+      {id && (
+        <Modal title="Delete this saved hand?" close={() => setId(null)}>
+          <p>This permanently removes it from the local library.</p>
+          <button
+            className="fold"
+            onClick={() => {
+              remove(id)
+              setId(null)
+            }}
+          >
+            Delete hand
+          </button>
+        </Modal>
+      )}
+    </main>
+  )
+}
+
+const routes = { Replay: "#replay", Research: "#research", "Saved hands": "#saved" }
+const currentPage = () => Object.keys(routes).find((p) => routes[p] === window.location.hash) || "Replay"
+
+function App() {
+  const [page, setPage] = useState(currentPage),
+    [game, setGame] = useState(examples[0]),
+    [modal, setModal] = useState("")
+  const [original, setOriginal] = useState(null),
+    [result, setResult] = useState(null),
+    [busy, setBusy] = useState(true)
+  const [error, setError] = useState(""),
+    [retry, setRetry] = useState(0),
+    [reply, setReply] = useState("fold")
+  const [online, setOnline] = useState(null),
+    [saved, setSaved] = useState([]),
+    [libraryError, setLibraryError] = useState("")
+  const [playing, setPlaying] = useState(false),
+    [speed, setSpeed] = useState(1),
+    [saving, setSaving] = useState(false)
+  const [toast, setToast] = useState(""),
+    [title, setTitle] = useState("")
+  const state = result?.state
+  const open = (which) => {
+    setPlaying(false)
+    setModal(which)
+    if (which === "save") setTitle((game.title + (original ? " · Variation" : "")).slice(0, 80))
+  }
+  const close = () => setModal("")
+  const jump = (cursor) => {
+    setPlaying(false)
+    setGame((g) => ({ ...g, cursor }))
+  }
+  const load = (record) => {
+    setOriginal(null)
+    setGame(record)
+    navigate("Replay")
+    setReply("fold")
+    close()
+  }
+  const navigate = (p) => {
+    setPlaying(false)
+    setPage(p)
+    window.location.hash = routes[p]
+  }
+  useEffect(() => {
+    const syncRoute = () => {
+      setPlaying(false)
+      setModal("")
+      setPage(currentPage())
+    }
+    window.addEventListener("hashchange", syncRoute)
+    return () => window.removeEventListener("hashchange", syncRoute)
+  }, [])
+  const append = (raw) => {
+    const { cursor, hand } = game
+    if (cursor < hand.actions.length && hand.actions[cursor] === raw) {
+      jump(cursor + 1)
+      return
+    }
+    if (!original && cursor < hand.actions.length) setOriginal(game)
+    setPlaying(false)
+    setGame({
+      ...game,
+      hand: { ...hand, actions: [...hand.actions.slice(0, cursor), raw] },
+      cursor: cursor + 1,
+    })
+  }
+  useEffect(() => {
+    const check = () =>
+      request("/health")
+        .then((r) => setOnline(r.status === "ready"))
+        .catch(() => setOnline(false))
+    check()
+    const id = setInterval(check, 30000)
+    return () => clearInterval(id)
+  }, [])
+  useEffect(() => {
+    request("/v1/hands")
+      .then((list) => {
+        setSaved(list)
+        setLibraryError("")
+      })
+      .catch((e) => setLibraryError(e.message))
+  }, [page, retry])
+  useEffect(() => {
+    const controller = new AbortController(),
+      signal = controller.signal
+    const hand = { ...game.hand, actions: game.hand.actions.slice(0, game.cursor) }
+    setBusy(true)
+    setError("")
+    async function refresh() {
+      try {
+        const r = await request("/v1/predict", hand, "POST", signal)
+        if (signal.aborted) return
+        setResult(r)
+        if (r.state.actor === hand.hero && r.state.street !== "preflop") {
+          const info = await request("/v1/analyze", { ...hand, reply }, "POST", signal)
+          if (!signal.aborted) setResult(info)
+        }
+      } catch (e) {
+        if (!signal.aborted) {
+          setError(e.message)
+          setPlaying(false)
+        }
+      } finally {
+        if (!signal.aborted) setBusy(false)
+      }
+    }
+    refresh()
+    return () => controller.abort()
+  }, [game, reply, retry])
+  useEffect(() => {
+    if (!playing || busy) return
+    if (game.cursor >= game.hand.actions.length) {
+      setPlaying(false)
+      return
+    }
+    const id = setTimeout(() => setGame((g) => ({ ...g, cursor: g.cursor + 1 })), 1300 / speed)
+    return () => clearTimeout(id)
+  }, [playing, game, busy, speed])
+  useEffect(() => {
+    function keys(e) {
+      if (page !== "Replay" || modal || ["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName))
+        return
+      if (e.key === "ArrowLeft" && game.cursor > 0) jump(game.cursor - 1)
+      if (e.key === "ArrowRight" && game.cursor < game.hand.actions.length) jump(game.cursor + 1)
+      if (e.code === "Space" && e.target.tagName !== "BUTTON") {
+        e.preventDefault()
+        setPlaying((p) => !p)
+      }
+    }
+    window.addEventListener("keydown", keys)
+    return () => window.removeEventListener("keydown", keys)
+  }, [game, page, modal])
+  useEffect(() => {
+    if (toast) {
+      const id = setTimeout(() => setToast(""), 3500)
+      return () => clearTimeout(id)
+    }
+  }, [toast])
+  async function save(e) {
+    e.preventDefault()
+    if (!title.trim() || saving) return
+    setSaving(true)
+    try {
+      const item = await request("/v1/hands", {
+        title: title.trim(),
+        cursor: game.cursor,
+        hand: game.hand,
+        source: game.source || null,
+      })
+      setSaved([item, ...saved])
+      setLibraryError("")
+      close()
+      setToast("Hand saved")
+    } catch (err) {
+      setLibraryError(err.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+  async function remove(id) {
+    try {
+      await request("/v1/hands/" + id, null, "DELETE")
+      setSaved(saved.filter((r) => r.id !== id))
+      setToast("Hand deleted")
+    } catch (e) {
+      setLibraryError(e.message)
+    }
+  }
+  const last = describe(game.hand.actions)[game.cursor - 1]
+  return (
+    <>
+      <header>
+        <div className="topbar">
+          <button onClick={() => navigate("Replay")} className="wordmark">
+            <svg width="37" height="37" viewBox="0 0 40 40" aria-hidden="true">
+              <path
+                d="M20 2C16 9 3 13 3 23a9 9 0 0 0 15 7l-3 7h10l-3-7a9 9 0 0 0 15-7C37 13 24 9 20 2"
+                fill="currentColor"
+              />
+              <path
+                d="M8 22h7l3-7 4 12 3-7 2 2h5"
+                fill="none"
+                stroke="#0b111b"
+                strokeWidth="2.4"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              />
+            </svg>
+            <span>
+              River<b>Lens</b>
+            </span>
+          </button>
+          <nav>
+            {[
+              ["Replay", Layers],
+              ["Saved hands", Bookmark],
+              ["Research", ChartNoAxesCombined],
+            ].map(([p, Icon]) => (
+              <button key={p} onClick={() => navigate(p)} aria-current={page === p ? "page" : undefined}>
+                <Icon />
+                {p}
+              </button>
+            ))}
+          </nav>
+          <div className="system">
+            <span className={online ? "spark" : "spark off"} />
+            {online === null ? "Connecting" : online ? "Models online" : "Offline"}
+          </div>
+          <button className="icon help" onClick={() => open("help")} aria-label="Help">
+            <CircleHelp />
+          </button>
+        </div>
+      </header>
+      {page === "Research" ? (
+        <Research />
+      ) : page === "Saved hands" ? (
+        <LibraryView saved={saved} load={load} remove={remove} unavailable={libraryError} />
+      ) : (
+        <main>
+          <div className="heading">
+            <button className="handTitle" onClick={() => open("examples")}>
+              <h1>{game.title}</h1>
+              <ChevronDown />
+            </button>
+            <span className="meta">
+              NL Hold’em <i /> 6-max <i /> 50 / 100
+            </span>
+            <div className="tools">
+              {original && (
+                <button
+                  className="secondary"
+                  aria-label="Original"
+                  title="Restore recording"
+                  onClick={() => load(original)}
+                >
+                  <Undo2 />
+                  <span>Original</span>
+                </button>
+              )}
+              <button className="secondary" aria-label="Save hand" onClick={() => open("save")}>
+                <Bookmark />
+                <span>Save hand</span>
+              </button>
+              <button className="primary" onClick={() => open("new")}>
+                <Plus />
+                New hand
+              </button>
+            </div>
+          </div>
+          {error && (
+            <div className="error">
+              {error}
+              <button onClick={() => setRetry(retry + 1)}>
+                <RefreshCw />
+                Retry
+              </button>
+            </div>
+          )}
+          {result ? (
+            <div className="workspace">
+              <div className="left">
+                <div className="panel playingArea">
+                  <div className="tableTop">
+                    <span className="pill">{pretty(state.street)}</span>
+                    <span>{state.players.filter((p) => !p.folded).length} active</span>
+                    <span className="recent">
+                      {last
+                        ? last.seat === "d"
+                          ? last.text
+                          : nameOf(game, last.seat) + " · " + last.text
+                        : "Blinds posted"}
+                    </span>
+                  </div>
+                  <PokerTable state={state} game={game} />
+                  <div inert={busy || !!error || playing}>
+                    <Moves
+                      key={game.cursor + "-" + game.title}
+                      game={game}
+                      state={state}
+                      append={append}
+                      deal={() => open("deal")}
+                      reset={() => jump(0)}
+                    />
+                  </div>
+                </div>
+                <Playback {...{ game, jump, playing, setPlaying, speed, setSpeed }} />
+              </div>
+              <Analysis {...{ game, result, jump, reply, setReply, busy }} />
+            </div>
+          ) : !error ? (
+            <p role="status">Loading the poker table…</p>
+          ) : null}
+        </main>
+      )}
+      {modal === "help" && (
+        <Modal title="Replay a hand" close={close}>
+          <p>
+            Use the left and right arrow keys to step through a hand. Press Space to play or pause. Click
+            a street or a row in the action log to jump there.
+          </p>
+          <p>
+            Choose a legal action to try a different line. Original restores the recording. Save hand
+            stores the whole line, your hole cards and your current step in local PostgreSQL.
+          </p>
+          <p>
+            Analysis uses only the actions through the current step. Showdown equity includes future
+            board cards and split pots. Expected values depend on assumed opponent responses. These
+            research estimates do not establish profitability.
+          </p>
+          <a target="_blank" rel="noreferrer" href="/docs">
+            API documentation ↗
+          </a>
+        </Modal>
+      )}
+      {modal === "examples" && (
+        <Modal title="Choose a replay" close={close}>
+          <small>Pluribus · development examples</small>
+          {examples.map((e) => (
+            <button key={e.title} className="example" onClick={() => load(e)}>
+              <Card code={e.hand.cards.slice(0, 2)} small />
+              <Card code={e.hand.cards.slice(2)} small />
+              <strong>{e.title}</strong>
+              <small>{e.hand.actions.length} events</small>
+            </button>
+          ))}
+        </Modal>
+      )}
+      {(modal === "new" || modal === "deal") && (
+        <Modal title={modal === "new" ? "New hand" : "Deal community cards"} close={close}>
+          <Deck
+            state={state}
+            deal={modal === "deal"}
+            confirm={(hero, cards) => {
+              if (modal === "new")
+                load({ title: "Custom hand", hand: { hero, cards, actions: [] }, cursor: 0 })
+              else {
+                append("d db " + cards)
+                close()
+              }
+            }}
+          />
+        </Modal>
+      )}
+      {modal === "save" && (
+        <Modal title="Save hand" close={close}>
+          <form onSubmit={save}>
+            <input
+              aria-label="Hand name"
+              value={title}
+              autoFocus
+              maxLength={80}
+              onChange={(e) => setTitle(e.target.value)}
+            />
+            <p>Store the full replay and your position at event {game.cursor} in the local library.</p>
+            {libraryError && <p className="error">{libraryError}</p>}
+            <button disabled={saving || !title.trim()} className="primary">
+              <Bookmark />
+              Save hand
+            </button>
+          </form>
+        </Modal>
+      )}
+      {toast && (
+        <div className="toast" role="status">
+          <Check />
+          {toast}
+        </div>
+      )}
+    </>
+  )
+}
+export default App

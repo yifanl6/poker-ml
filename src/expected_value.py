@@ -135,6 +135,7 @@ class Decision:
         self.row = t.view(s)[0]
         ranges = models.ranges.predict(hero, cards, actions)
         state = RangeSet.prepare(cards, s.board, ranges)
+        self.range_state = state
         self.exact = len(s.board) == 5 and len(ranges) == 1
         hole = tuple(DECK[c] for c in state.hero)
         board = tuple(DECK[c] for c in s.board)

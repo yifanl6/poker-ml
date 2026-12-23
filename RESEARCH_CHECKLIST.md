@@ -90,6 +90,12 @@ Notebook 25 evaluated 1,313 checked-to heads-up rivers against [three simulated 
 
 ## Phase 3 · Interactive replay application
 
-- [ ] Show public information, estimated ranges, current lead probability, showdown equity and action values separately. Reveal hidden cards only in review mode.
-- [ ] Explain recommendations and their uncertainty. Validate chip conservation, legal moves, deterministic replay and agreement with saved inference artifacts.
+- [x] Load all six CPU GRUs and the full-development range, response and sizing models once per worker.
+- [x] Rebuild position, cards, stacks, pot, commitments and pending actions from a public PHH prefix and hero cards.
+- [x] Connect the [FastAPI service](src/api.py) to the model bundles and legal decision engine. See the [API guide](API.md) for requests and [integration tests](tests/test_api.py) for reference predictions.
+
+- [x] Connect the [React replayer](web/src/App.jsx) to public states, range estimates, current lead, showdown equity and action values. Opponent cards stay hidden.
+- [x] Save and restore replay branches and cursor positions in a local [PostgreSQL library](src/library.py).
+- [x] Show held-out metrics, interactive calibration plots and simulated strategy comparisons on the [research dashboard](web/src/Research.jsx).
+- [x] Explain recommendations and their uncertainty. Validate chip conservation, legal moves, deterministic replay and agreement with saved inference artifacts.
 - [ ] Monitor changing input distributions and probability reliability on new recordings.

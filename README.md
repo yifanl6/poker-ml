@@ -1,22 +1,48 @@
-<<<<<<< HEAD
-# Poker ML · Stage 1
+# RiverLens · Poker ML
 
-Open the extracted **poker-ml** folder in VS Code. Install the Microsoft Python and Jupyter extensions. Use a Python 3.11 or newer interpreter for the built-in TOML reader.
+RiverLens combines a React poker replayer, FastAPI inference, PostgreSQL hand storage and an interactive research dashboard. It uses the trained Pluribus models in `artifacts/`. The four included replay examples and the dashboard run without the raw research dataset.
 
-In Terminal → New Terminal on macOS, run these commands from the folder containing requirements.txt.
+## Run the application
 
-```bash
-python3 --version
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
+Use Python 3.11, Node.js 22.12 or newer and npm. From the project root on macOS or Linux, run
+
+```sh
+python3.11 -m venv .venv
+.venv/bin/python -m pip install -r requirements-local.txt
+npm ci --prefix web
+npm run build --prefix web
+.venv/bin/python -m src.serve
 ```
 
-Open **notebooks/01_exploration.ipynb**. Use the kernel picker in the upper right to choose the project's .venv. Run the first cell with Shift + Enter. Your Python path should point inside the virtual environment, and the notebook should find 10,000 hands.
+Open the [interactive poker table](http://127.0.0.1:8000/#replay), [research dashboard](http://127.0.0.1:8000/#research), or [API documentation](http://127.0.0.1:8000/docs). To restart after setup, run only the last command. Stop with Ctrl+C.
 
-If an import fails, check the printed Python path against the result of running `which python` in the activated terminal. On a new terminal, reactivate with `source .venv/bin/activate`. You only need to create the environment once.
+The local launcher starts PostgreSQL on a private socket, stores its cluster under `.riverlens/postgres/` and stops it on exit. If a local pgserver wheel is unavailable, install `requirements.txt` instead and set `DATABASE_URL` to a dedicated PostgreSQL database where the application can create the `riverlens_hands` table. The API guide also covers running without a database. This single-user app has no login. Keep it on localhost.
 
-## Replay a hand
+## Explore a hand
+
+- **Replay** starts with hand 100_45. Click the hand title to switch examples. Step through with the arrow keys, scrub the timeline, or press Space to play and pause.
+- **Try another line** by folding, checking, calling, betting or raising for the current seat. Original restores the recording. Choose New hand to pick hero's seat and cards and enter a hand manually.
+- **Saved hands** restores the recorded public events, hero's cards and playback position. Saving creates a new copy in local PostgreSQL. Deletion requires confirmation.
+- **Analysis** shows current lead, showdown share, likely opponent holdings, legal action values and support limits at hero's postflop decisions. Open Simulation settings to change hero's response to more aggression. Hidden opponent cards stay private.
+- **Research** compares model performance and calibration on development families. Switch to Strategy simulation to explore three hypothetical defenders. Simulated gains are conditional on assumptions. They cannot establish actual profitability.
+
+## Development and verification
+
+With the local application running, use a second terminal for the frontend and tests.
+
+```sh
+npm run dev --prefix web
+npm run test:live --prefix web
+.venv/bin/python -m unittest tests.test_api tests.test_library
+```
+
+The Vite dev server proxies API requests to port 8000. The live React tests run in jsdom against the local backend and remove the test hands they create. The database integration test uses an isolated temporary cluster. Rebuild the production frontend after changes. If you build for the first time after starting the backend, restart it to mount the frontend.
+
+## Research notebooks
+
+See the [research checklist](RESEARCH_CHECKLIST.md) for the three phases and the [API guide](API.md) for input formats and scope. Use the project's virtual environment as the Jupyter kernel. Reproduce the research with the source data below. Rebuild the dashboard artifact with `.venv/bin/python -m src.dashboard_data` after generating the development tables in Notebooks 17, 22, 23 and 25.
+
+## Replay a hand in Python
 
 Open [02_replay.ipynb](notebooks/02_replay.ipynb) with the same kernel. It runs independently of notebook 01. Run through section 5, then change the frame number in `pause(8, viewer="p1")` to inspect the table after any action. Frame 0 starts with the blinds posted.
 
@@ -29,6 +55,3 @@ Run `.venv/bin/python -m unittest discover -s tests -v` from the project folder 
 The raw hands are the Pluribus subset of the [PHH dataset](https://github.com/uoftcprg/phh-dataset/tree/e01f44652afcbb6052a0af19beb1ed3eda80fea4/data/pluribus) from the 2019 Brown and Sandholm experiment. See DATA_LICENSE.txt. Treat data/raw as read-only. The included .gitignore keeps the virtual environment and data out of future Git commits. If you clone your own repository elsewhere, copy the upstream pluribus folder into data/raw.
 
 [PHH action reference](https://phh.readthedocs.io/en/stable/required.html)
-=======
-# river_lens
->>>>>>> f59f07c5653e524ef0aa9f000c9f4d2860488e96

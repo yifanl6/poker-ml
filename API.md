@@ -1,0 +1,90 @@
+# Poker replay API
+
+Use this local FastAPI service to replay a six-seat hand, forecast the next action and compare hero's legal postflop choices. All endpoints use the 50/100 blinds and 10,000-chip starting stacks from the Pluribus recordings.
+
+## Start the server
+
+For the full application with persistent saved hands, see the [local launcher](README.md). To run the standalone API from the project root with a Python 3.11 virtual environment, run
+
+```sh
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m uvicorn src.api:app --host 127.0.0.1 --port 8000 --no-access-log
+```
+
+Open the [interactive API documentation](http://127.0.0.1:8000/docs) to try the example requests. Use [the health check](http://127.0.0.1:8000/health) to confirm readiness. Each worker loads the CPU models from `artifacts/` once at startup. No CSVs, notebooks, raw hands or retraining are required at runtime. Keep the unauthenticated development server on localhost.
+
+| Request | Output |
+| --- | --- |
+| `GET /health` | Model counts, device, saved-hand availability and loaded bundles |
+| `GET /v1/research` | Development metrics, calibration bins, confidence intervals and synthetic strategies |
+| `GET /v1/hands` | Local saved replays, newest first |
+| `POST /v1/hands` | Save a title, validated hand, cursor and optional source label |
+| `DELETE /v1/hands/{id}` | Remove a saved copy by UUID |
+| `POST /v1/state` | Table, positions, stacks, pot, turn order and legal actions |
+| `POST /v1/predict` | Table plus public next-action forecasts and an applicable hero-aware GRU forecast |
+| `POST /v1/analyze` | Predictions, range summaries, current lead, showdown share and action values when hero is next postflop |
+
+## Replay a decision
+
+Each request is independent. Send hero's two cards and just the public events that have already happened. Shorten the list to rewind. Append one event to advance or try an alternative. Start with an empty list to see the blinds. Omit the action being predicted.
+
+```sh
+curl -sS http://127.0.0.1:8000/v1/predict \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "hero":"p4",
+    "cards":"Ah4h",
+    "actions":[
+      "p3 f","p4 cbr 210","p5 f","p6 f","p1 cc","p2 f",
+      "d db 7d5h9d","p1 cc","p4 cc","d db 7c","p1 cc","p4 cc","d db Qh"
+    ]
+  }'
+```
+
+The example ends on the river with 520 in the pot and p1 to act. The GRU gives a 37.77% probability of an opening bet. Append `"p1 cbr 230"` to the list to reach p4's decision with 750 in the pot. The GRU target changes to the chance of hero currently leading, approximately 19.34%. These values check reproduction of the trained models on an example hand.
+
+### Public PHH events
+
+| Form | Meaning |
+| --- | --- |
+| `p3 f` | Fold when facing a wager |
+| `p1 cc` | Check if free, otherwise call |
+| `p4 cbr 600` | Bet or raise to a **total street commitment** of 600 chips |
+| `d db 7d5h9d` | Flop |
+| `d db 7c` | One turn or river card |
+
+Seats p1 through p6 correspond to SB, BB, UTG, HJ, CO and BTN. Use ranks 2–9, T, J, Q, K, A and suits c, d, h, s. Public prefixes exclude private deals, showdown reveals and settlement events. Invalid cards, private events, extra fields, out-of-turn moves and illegal wagers return HTTP 422. Send canonical PHH strings with single spaces.
+
+The state reports chips before any final pot award. Only `betting` has a next actor. At `awaiting_board`, append the next street. The other terminal states are `showdown` and `uncontested`. A player's hand commitment includes the blinds. Street commitments reset when the board advances. The last wager retains its original street. Raise fractions use the additional increase divided by the pot after matching.
+
+## Interpret forecasts
+
+- `public_action` estimates the acting seat's five move probabilities using only public information. Illegal actions have probability zero. When the actor is hero, this describes likely behavior. The context counts summarize broad training situations.
+- `"target":"target_bet"` in the `gru` object predicts the opponent's opening bet after accounting for hero's cards. The public model and GRU use different information.
+- `"target":"target_ahead"` estimates a strict current lead for hero immediately facing an opening bet. Both tasks require two active postflop players including hero. Read `gru_unavailable` when `gru` is null.
+- At a closed round the state remains available and `public_action` is null.
+
+## Analyze a three-way flop
+
+```sh
+curl -sS http://127.0.0.1:8000/v1/analyze \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "hero":"p2","cards":"2hKc",
+    "actions":["p3 f","p4 cbr 225","p5 f","p6 f","p1 cc","p2 cc","d db 3d6h9d","p1 cbr 170"],
+    "seed":42,"trials":2048,"reply":"fold"
+  }'
+```
+
+Only this endpoint takes simulation options. Defaults appear in the example. Use 256 to 8,192 trials and an unsigned 32-bit seed. Heads-up river calculations enumerate all 990 possible holdings. Other cases use compatible simulated deals and the same draws across legal actions.
+
+- `equity.current_ahead` measures a strict lead against all live opponents on the visible board under the estimated ranges. `showdown_share` counts split pots and future board cards assuming all players continue. Its Monte Carlo standard error measures sampling noise only.
+- `top_range_classes` gives the five highest-probability starting hand classes for each rival before resolving collisions between opponents. The displayed masses are unnormalized excerpts of each full distribution.
+- `values` measures net BB from this decision. A fold now costs zero. The tree allows one additional opposing bet or raise at half the pot after matching, subject to legal bounds. Set `reply` to `fold` or `call` for hero's response. Subsequent streets run out without betting. There is no rake or side-pot model.
+- `best_eligible_move` maximizes estimated value across passive moves and historically supported aggressive sizes. Support counts are for the immediate response. Values depend on model assumptions and can change with the seed, especially for close decisions. See [Notebook 25](notebooks/25_strategy_evaluation.ipynb) for the sensitivity of simulated gains to all-ins and defender behavior.
+
+Run `.venv/bin/python -m unittest tests.test_api tests.test_inference` for HTTP and GRU integration checks. Only the original inference tests use a local development PHH example. The API tests run without reading training tables.
+
+## Saved hands
+
+Use the local launcher or supply a PostgreSQL `DATABASE_URL`. Otherwise library endpoints return 503 and analysis remains available. A saved entry contains `title`, `hand` with the same shape as a state request, an integer `cursor` from zero through the action count and an optional `source` label for the example. The server returns an ID and creation time. The cursor is the number of completed public events. The frontend sends only the prefix ending there for inference. No actual opponent holdings are accepted or stored.
