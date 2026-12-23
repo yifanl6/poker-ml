@@ -55,3 +55,28 @@ class LibraryTests(IsolatedAsyncioTestCase):
                     self.assertEqual(
                         (await client.delete("/v1/hands/" + saved["id"])).status_code, status
                     )
+
+    @skipUnless(find_spec("pgserver"), "Requires temporary PostgreSQL")
+    async def test_saved_review_survives_expired_live_table(self):
+        with TemporaryDirectory() as folder, local_db(Path(folder) / "test") as dsn, patch.dict(
+            "os.environ", {"DATABASE_URL": dsn}
+        ):
+            async with app.router.lifespan_context(app), httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=app), base_url="http://localhost"
+            ) as client:
+                game = (await client.post("/v1/play", json=dict(seat="p3", name="Review test"))).json()
+                path = "/v1/play/" + game["id"]
+                end = await client.post(path + "/step", json=dict(action="end", revision=0))
+                saved = (await client.post(path + "/save")).json()
+                self.assertEqual((await client.post(path + "/save")).json(), saved)
+                app.state.games.games.clear()
+                item, = (await client.get("/v1/reviews")).json()
+                self.assertEqual(item["player"], "Review test")
+                self.assertEqual(item["count"], 1)
+                key = "/v1/reviews/" + item["id"]
+                recording = await client.get(key)
+                self.assertNotIn(game["id"], recording.text)
+                self.assertEqual(recording.json(), end.json()["review"])
+                self.assertEqual((await client.get("/v1/hands")).json(), [])
+                self.assertEqual((await client.delete(key)).status_code, 204)
+                self.assertEqual((await client.get(key)).status_code, 404)

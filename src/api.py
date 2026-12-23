@@ -18,12 +18,13 @@ from src.table import Prefix, Table, TableView
 from src.simulation_http import configure_errors, remote_analysis
 from src.telemetry import monitor
 from src.dashboard_data import ARTIFACT
-from src import library
+from src import library, play_api
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.service = AnalysisService()
+    app.state.games = play_api.Tables()
     app.state.dsn = os.getenv("DATABASE_URL")
     if os.getenv("REQUIRE_DATABASE") == "1" and not app.state.dsn:
         raise RuntimeError("Set DATABASE_URL when REQUIRE_DATABASE=1")
@@ -50,6 +51,7 @@ async def lifespan(app: FastAPI):
             yield
     finally:
         app.state.worker = None
+        del app.state.games
         del app.state.service
 
 
@@ -57,9 +59,13 @@ app = FastAPI(
     title="Poker replay and inference",
     version="1.0.0",
     lifespan=lifespan,
-    description="Six seats, 50/100 blinds and 10,000 chips per seat. Send only hero cards and public PHH events through the current moment.",
+    description=(
+        "Six seats. Play supports custom blinds and stacks. Replay uses 50/100 blinds "
+        "and 10,000 chips per seat. Send only hero cards and public PHH events."
+    ),
 )
 app.include_router(library.router)
+app.include_router(play_api.router)
 configure_errors(app)
 monitor(app, "api")
 

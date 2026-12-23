@@ -11,7 +11,7 @@ from psycopg.types.json import Jsonb
 
 from src.table import Prefix, Table
 
-router = APIRouter(prefix="/v1/hands", tags=["Saved hands"])
+router = APIRouter(prefix="/v1", tags=["Saved hands"])
 
 
 class Replay(BaseModel):
@@ -48,20 +48,30 @@ def initialize(dsn):
         """
         )
 
+        db.execute(
+            """
+            CREATE TABLE IF NOT EXISTS riverlens_reviews (
+                id UUID PRIMARY KEY,
+                recording JSONB NOT NULL,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+            )
+            """
+        )
+
 
 def connect(request):
-    if not request.app.state.dsn:
+    if not getattr(request.app.state, "dsn", None):
         raise HTTPException(503, "Start the local PostgreSQL service to use saved hands.")
     return psycopg.connect(request.app.state.dsn, row_factory=dict_row, connect_timeout=4)
 
 
-@router.get("")
+@router.get("/hands")
 def library(request: Request) -> list[Saved]:
     with connect(request) as db:
         return db.execute("SELECT * FROM riverlens_hands ORDER BY created_at DESC, id").fetchall()
 
 
-@router.post("", status_code=201)
+@router.post("/hands", status_code=201)
 def save(item: Replay, request: Request) -> Saved:
     Table.replay(item.hand)
     with connect(request) as db:
@@ -74,9 +84,46 @@ def save(item: Replay, request: Request) -> Saved:
         ).fetchone()
 
 
-@router.delete("/{hand_id}", status_code=204)
+@router.delete("/hands/{hand_id}", status_code=204)
 def remove(hand_id: UUID, request: Request):
     with connect(request) as db:
         if not db.execute("DELETE FROM riverlens_hands WHERE id=%s", (hand_id,)).rowcount:
             raise HTTPException(404, "Hand no longer exists")
+    return Response(status_code=204)
+
+
+def save_review(request, review_id, review):
+    with connect(request) as db:
+        db.execute(
+            """INSERT INTO riverlens_reviews (id, recording) VALUES (%s, %s)
+               ON CONFLICT (id) DO NOTHING""",
+            (review_id, Jsonb(review)),
+        )
+    return {"id": review_id}
+
+
+@router.get("/reviews")
+def reviews(request: Request):
+    with connect(request) as db:
+        return db.execute(
+            """SELECT id, created_at, jsonb_array_length(recording->'hands') AS count,
+                      recording->'names'->>(recording#>>'{hands,0,frames,0,hero}') AS player
+               FROM riverlens_reviews ORDER BY created_at DESC, id"""
+        ).fetchall()
+
+
+@router.get("/reviews/{review_id}")
+def open_review(review_id: UUID, request: Request):
+    with connect(request) as db:
+        row = db.execute("SELECT recording FROM riverlens_reviews WHERE id=%s", (review_id,)).fetchone()
+        if not row:
+            raise HTTPException(404, "Review no longer exists")
+        return row["recording"]
+
+
+@router.delete("/reviews/{review_id}", status_code=204)
+def delete_review(review_id: UUID, request: Request):
+    with connect(request) as db:
+        if not db.execute("DELETE FROM riverlens_reviews WHERE id=%s", (review_id,)).rowcount:
+            raise HTTPException(404, "Review no longer exists")
     return Response(status_code=204)

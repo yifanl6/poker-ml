@@ -23,3 +23,4 @@ tests/**
 !tests/test_api.py
 !tests/test_library.py
 !tests/test_worker.py
+!tests/test_play.py

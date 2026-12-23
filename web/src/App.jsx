@@ -1,50 +1,26 @@
-import React, { useEffect, useRef, useState } from "react"
+import React, { useEffect, useState } from "react"
 import {
+  Gamepad2,
   Bookmark,
   Plus,
   ChartNoAxesCombined,
   Layers,
   ChevronDown,
   CircleHelp,
-  X,
   Undo2,
   Trash2,
   Check,
   RefreshCw,
 } from "lucide-react"
-import { examples, request, pretty, seats, positions, suits, nameOf, describe } from "./hands"
+import { examples, request, pretty, seats, positions, nameOf, describe } from "./hands"
 import { Moves, Playback } from "./Controls"
-import { Card, PokerTable } from "./Table"
+import { Card, PokerTable, CardPicker } from "./Table"
 import { Analysis } from "./Analysis"
+import { Modal } from "./Modal"
+import { Review } from "./Review"
+import { PlayPage } from "./Play"
 import { Research } from "./Research"
 
-function Modal({ title, close, children }) {
-  const ref = useRef(null)
-  useEffect(() => {
-    ref.current.showModal()
-    return () => ref.current?.close()
-  }, [])
-  return (
-    <dialog
-      ref={ref}
-      onCancel={close}
-      aria-label={title}
-      onClick={(e) => {
-        if (e.target === ref.current) close()
-      }}
-    >
-      <div className="sheet">
-        <div className="spread">
-          <h2>{title}</h2>
-          <button className="icon" aria-label="Close dialog" onClick={close}>
-            <X />
-          </button>
-        </div>
-        {children}
-      </div>
-    </dialog>
-  )
-}
 function Deck({ state, deal, confirm }) {
   const [hero, setHero] = useState("p6"),
     [selected, setSelected] = useState([])
@@ -72,27 +48,7 @@ function Deck({ state, deal, confirm }) {
           {selected.length} / {count}
         </small>
       </div>
-      <div className="deck">
-        {Object.keys(suits).flatMap((s) =>
-          "AKQJT98765432".split("").map((r) => {
-            const card = r + s,
-              on = selected.includes(card)
-            return (
-              <button
-                key={card}
-                aria-label={card}
-                aria-pressed={on}
-                disabled={used.includes(card) || (!on && selected.length >= count)}
-                onClick={() =>
-                  setSelected(on ? selected.filter((c) => c !== card) : [...selected, card])
-                }
-              >
-                <Card code={card} small />
-              </button>
-            )
-          }),
-        )}
-      </div>
+      <CardPicker {...{ used, count, selected, setSelected }} />
       <button
         className="primary"
         disabled={selected.length !== count}
@@ -106,15 +62,72 @@ function Deck({ state, deal, confirm }) {
 
 function LibraryView({ saved, load, remove, unavailable }) {
   const [id, setId] = useState(null)
+  const [reviews, setReviews] = useState([])
+  const [review, setReview] = useState(null)
+  const [error, setError] = useState("")
+  useEffect(() => {
+    const controller = new AbortController()
+    request("/v1/reviews", undefined, "GET", controller.signal)
+      .then(setReviews)
+      .catch((e) => {
+        if (!controller.signal.aborted) setError(e.message)
+      })
+    return () => controller.abort()
+  }, [])
+  async function openReview(key) {
+    try {
+      setError("")
+      setReview(await request("/v1/reviews/" + key))
+    } catch (e) {
+      setError(e.message)
+    }
+  }
+  async function removeReview(key) {
+    try {
+      setError("")
+      await request("/v1/reviews/" + key, null, "DELETE")
+      setReviews((items) => items.filter((r) => r.id !== key))
+    } catch (e) {
+      setError(e.message)
+    }
+  }
+  const deletingReview = reviews.some((r) => r.id === id)
+  if (review)
+    return (
+      <main className="playPage">
+        <Review review={review} exit={() => setReview(null)} />
+      </main>
+    )
   return (
     <main>
       <div className="heading">
         <h1>Saved hands</h1>
       </div>
+      {error && !unavailable && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+      {reviews.map((r) => (
+        <div className="savedRow panel" key={r.id}>
+          <button onClick={() => openReview(r.id)}>
+            <Gamepad2 />
+            <div>
+              <h3>{r.player} · Practice review</h3>
+              <small>
+                {r.count} {r.count === 1 ? "hand" : "hands"} · {new Date(r.created_at).toLocaleString()}
+              </small>
+            </div>
+          </button>
+          <button className="icon" aria-label={"Delete review " + r.player} onClick={() => setId(r.id)}>
+            <Trash2 />
+          </button>
+        </div>
+      ))}
       {unavailable ? (
         <p className="error">{unavailable}</p>
-      ) : !saved.length ? (
-        <p>Use Save hand in the replayer to bookmark a decision.</p>
+      ) : !saved.length && !reviews.length ? (
+        <p>Save a hand from Replay or a session review from Play to see it here.</p>
       ) : null}
       {saved.map((s) => (
         <div className="savedRow panel" key={s.id}>
@@ -138,16 +151,20 @@ function LibraryView({ saved, load, remove, unavailable }) {
         </div>
       ))}
       {id && (
-        <Modal title="Delete this saved hand?" close={() => setId(null)}>
+        <Modal
+          title={deletingReview ? "Delete this review?" : "Delete this saved hand?"}
+          close={() => setId(null)}
+        >
           <p>This permanently removes it from the local library.</p>
           <button
             className="fold"
             onClick={() => {
-              remove(id)
+              if (deletingReview) removeReview(id)
+              else remove(id)
               setId(null)
             }}
           >
-            Delete hand
+            {deletingReview ? "Delete review" : "Delete hand"}
           </button>
         </Modal>
       )}
@@ -155,7 +172,7 @@ function LibraryView({ saved, load, remove, unavailable }) {
   )
 }
 
-const routes = { Replay: "#replay", Research: "#research", "Saved hands": "#saved" }
+const routes = { Play: "#play", Replay: "#replay", Research: "#research", "Saved hands": "#saved" }
 const currentPage = () => Object.keys(routes).find((p) => routes[p] === window.location.hash) || "Replay"
 
 function App() {
@@ -240,6 +257,7 @@ function App() {
       .catch((e) => setLibraryError(e.message))
   }, [page, retry])
   useEffect(() => {
+    if (page !== "Replay") return
     const controller = new AbortController(),
       signal = controller.signal
     const hand = { ...game.hand, actions: game.hand.actions.slice(0, game.cursor) }
@@ -265,7 +283,7 @@ function App() {
     }
     refresh()
     return () => controller.abort()
-  }, [game, reply, retry])
+  }, [game, reply, retry, page])
   useEffect(() => {
     if (!playing || busy) return
     if (game.cursor >= game.hand.actions.length) {
@@ -351,6 +369,7 @@ function App() {
           </button>
           <nav>
             {[
+              ["Play", Gamepad2],
               ["Replay", Layers],
               ["Saved hands", Bookmark],
               ["Research", ChartNoAxesCombined],
@@ -370,7 +389,9 @@ function App() {
           </button>
         </div>
       </header>
-      {page === "Research" ? (
+      {page === "Play" ? (
+        <PlayPage />
+      ) : page === "Research" ? (
         <Research />
       ) : page === "Saved hands" ? (
         <LibraryView saved={saved} load={load} remove={remove} unavailable={libraryError} />
@@ -451,7 +472,27 @@ function App() {
           ) : null}
         </main>
       )}
-      {modal === "help" && (
+      {modal === "help" && page === "Play" && (
+        <Modal title="Play against five bots" close={close}>
+          <p>
+            Choose your seat and two cards for the first deal or leave either random. The button moves
+            one seat each hand. SB and BB mark the small and big blinds.
+          </p>
+          <p>
+            A raise amount is the total you commit on this street. Bots use their own cards and public
+            information. The table pauses for your decisions.
+          </p>
+          <p>
+            Stacks carry over. Busted seats rebuy their starting chips on the next deal. This practice
+            table is temporary and ends when the server restarts.
+          </p>
+          <p>
+            Pause freezes the table. End game opens a review of every hand, including any unfinished one.
+            Choose Save review to keep the session in Saved hands.
+          </p>
+        </Modal>
+      )}
+      {modal === "help" && page !== "Play" && (
         <Modal title="Replay a hand" close={close}>
           <p>
             Use the left and right arrow keys to step through a hand. Press Space to play or pause. Click

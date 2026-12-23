@@ -14,6 +14,31 @@ export function Card({ code, small = false }) {
     </span>
   )
 }
+export function CardPicker({ used = [], count = 2, selected, setSelected }) {
+  return (
+    <div className="deck">
+      {Object.keys(suits).flatMap((s) =>
+        "AKQJT98765432".split("").map((r) => {
+          const card = r + s,
+            on = selected.includes(card)
+          return (
+            <button
+              type="button"
+              key={card}
+              aria-label={card}
+              aria-pressed={on}
+              disabled={used.includes(card) || (!on && selected.length >= count)}
+              onClick={() => setSelected(on ? selected.filter((c) => c !== card) : [...selected, card])}
+            >
+              <Card code={card} small />
+            </button>
+          )
+        }),
+      )}
+    </div>
+  )
+}
+
 export function Chip({ color = "#ffc568", size = 16 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
@@ -106,6 +131,8 @@ function Portrait({ id }) {
 function Seat({ player: p, state: s, game, spot }) {
   const hero = p.seat === s.hero,
     turn = s.actor === p.seat
+  const cards = hero ? s.hero_cards : s.result?.shown[p.seat]?.cards
+  const bot = game.names ? seats.filter((seat) => seat !== s.hero).indexOf(p.seat) : spot - 1
   return (
     <div
       className={[
@@ -117,9 +144,9 @@ function Seat({ player: p, state: s, game, spot }) {
       ].join(" ")}
     >
       {!p.folded && (
-        <div className={"hole " + (hero ? "face" : "back")}>
-          {hero ? (
-            s.hero_cards.map((c) => <Card key={c} code={c} />)
+        <div className={"hole " + (cards ? "face" : "back")}>
+          {cards ? (
+            cards.map((c) => <Card key={c} code={c} />)
           ) : (
             <>
               <i />
@@ -129,7 +156,7 @@ function Seat({ player: p, state: s, game, spot }) {
         </div>
       )}
       <div className="badge">
-        <Portrait id={hero ? 5 : spot - 1} />
+        <Portrait id={hero ? 5 : bot} />
         <div className="identity">
           <strong>{nameOf(game, p.seat)}</strong>
           <div>
@@ -137,7 +164,7 @@ function Seat({ player: p, state: s, game, spot }) {
             {fmt(p.stack)}
           </div>
         </div>
-        <span className="position">{p.position}</span>
+        <span className={"position " + p.position}>{p.position}</span>
         {p.position === "BTN" && <span className="buttonChip">D</span>}
       </div>
       {p.folded ? (
@@ -171,7 +198,7 @@ export function PokerTable({ state: s, game }) {
         <div className="tablePrint">♠ &nbsp; RIVERLENS</div>
       </div>
       {s.players.map((p, i) => {
-        const spot = (i - heroIndex + 6) % 6
+        const spot = game.names ? (i + 1) % 6 : (i - heroIndex + 6) % 6
         return (
           <React.Fragment key={p.seat}>
             <Seat player={p} state={s} game={game} spot={spot} />
@@ -185,12 +212,14 @@ export function PokerTable({ state: s, game }) {
               !p.folded &&
               s.actor !== p.seat &&
               !p.street_commitment &&
-              game.hand.actions
-                .slice(0, game.cursor)
-                .slice()
-                .reverse()
-                .find((a) => a.startsWith("d ") || a.startsWith(p.seat + " "))
-                ?.startsWith(p.seat) && <div className={"stake stake" + spot}>Check</div>}
+              !s.result &&
+              (game.names ||
+                game.hand.actions
+                  .slice(0, game.cursor)
+                  .slice()
+                  .reverse()
+                  .find((a) => a.startsWith("d ") || a.startsWith(p.seat + " "))
+                  ?.startsWith(p.seat)) && <div className={"stake stake" + spot}>Check</div>}
           </React.Fragment>
         )
       })}

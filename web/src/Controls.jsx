@@ -10,6 +10,7 @@ import {
   Layers,
   Undo2,
 } from "lucide-react"
+import { Modal } from "./Modal"
 import { fmt, streetNames, describe, nameOf, pretty } from "./hands"
 
 export function Playback({ game, jump, playing, setPlaying, speed, setSpeed }) {
@@ -18,6 +19,10 @@ export function Playback({ game, jump, playing, setPlaying, speed, setSpeed }) {
     cursor = game.cursor
   const events = describe(actions)
   const markers = [0, ...events.filter((e) => e.seat === "d").map((e) => e.index)]
+  return <Timeline {...{ cursor, length, markers, jump, playing, setPlaying, speed, setSpeed }} />
+}
+
+export function Timeline({ cursor, length, markers, jump, playing, setPlaying, speed, setSpeed }) {
   const active = markers.filter((i) => i <= cursor).length - 1
   return (
     <section className="playback panel">
@@ -31,7 +36,7 @@ export function Playback({ game, jump, playing, setPlaying, speed, setSpeed }) {
         <button
           className="play"
           disabled={!length}
-          aria-label={playing ? "Pause" : "Play"}
+          aria-label={playing ? "Pause" : "Play replay"}
           onClick={() => {
             if (cursor === length) jump(0)
             setPlaying(!playing)
@@ -83,16 +88,20 @@ export function Playback({ game, jump, playing, setPlaying, speed, setSpeed }) {
     </section>
   )
 }
-export function Moves({ game, state: s, append, deal, reset }) {
+export function Moves({ game, state: s, append, deal, reset, onMove }) {
   const [open, setOpen] = useState(false)
+  const [confirmFold, setConfirmFold] = useState(false)
   const [amount, setAmount] = useState(s.min_to)
   const wager = s.legal_actions.find((a) => a === "bet" || a === "raise")
   const me = s.actor === s.hero,
     price = s.to_call
   const valid = Number.isInteger(amount) && amount >= s.min_to && amount <= s.max_to
-  const send = (action) => {
+  const send = (action, to) => {
     setOpen(false)
-    append(s.actor + " " + action)
+    setConfirmFold(false)
+    if (onMove) return onMove(action, to)
+    const raw = to ? "cbr " + to : action === "fold" ? "f" : "cc"
+    append(s.actor + " " + raw)
   }
   if (!s.actor)
     return (
@@ -127,12 +136,19 @@ export function Moves({ game, state: s, append, deal, reset }) {
         </div>
       </div>
       <div className="moveBtns">
-        {price > 0 && (
-          <button className="fold" onClick={() => send("f")}>
+        {s.legal_actions.includes("fold") && (
+          <button
+            className="fold"
+            onClick={() => {
+              if (price > 0) return send("fold")
+              setOpen(false)
+              setConfirmFold(true)
+            }}
+          >
             Fold
           </button>
         )}
-        <button className="primary" onClick={() => send("cc")}>
+        <button className="primary" onClick={() => send(price ? "call" : "check")}>
           {price ? "Call " + fmt(price) : "Check"}
         </button>
         {wager && (
@@ -141,6 +157,19 @@ export function Moves({ game, state: s, append, deal, reset }) {
           </button>
         )}
       </div>
+      {confirmFold && (
+        <Modal title="Fold when you can check?" close={() => setConfirmFold(false)}>
+          <p>Checking keeps you in the hand for free. Folding gives up your chance to win this pot.</p>
+          <div className="spread">
+            <button className="secondary" onClick={() => send("check")}>
+              Check for free
+            </button>
+            <button className="fold" onClick={() => send("fold")}>
+              Fold anyway
+            </button>
+          </div>
+        </Modal>
+      )}
       {open && (
         <div className="sizeBox pop">
           <div className="spread">
@@ -189,7 +218,7 @@ export function Moves({ game, state: s, append, deal, reset }) {
               </button>
             ))}
           </div>
-          <button disabled={!valid} className="primary" onClick={() => send("cbr " + amount)}>
+          <button disabled={!valid} className="primary" onClick={() => send(wager, amount)}>
             {valid
               ? pretty(wager) + " to " + fmt(amount)
               : "Enter " + fmt(s.min_to) + "–" + fmt(s.max_to)}

@@ -1,6 +1,6 @@
 # Poker replay API
 
-Use this local FastAPI service to replay a six-seat hand, forecast the next action and compare hero's legal postflop choices. All endpoints use the 50/100 blinds and 10,000-chip starting stacks from the Pluribus recordings.
+Use this local FastAPI service to replay a six-seat hand, forecast the next action and compare hero's legal postflop choices. Replay and inference use the 50/100 blinds and 10,000-chip starting stacks from the Pluribus recordings.
 
 ## Start the server
 
@@ -24,6 +24,31 @@ Open the [interactive API documentation](http://127.0.0.1:8000/docs) to try the 
 | `POST /v1/state` | Table, positions, stacks, pot, turn order and legal actions |
 | `POST /v1/predict` | Table plus public next-action forecasts and an applicable hero-aware GRU forecast |
 | `POST /v1/analyze` | Predictions, range summaries, current lead, showdown share and action values when hero is next postflop |
+| `POST /v1/play` | Start a practice table with one human and five bots |
+| `GET /v1/play/{game_id}` | Resume the current public state and your cards |
+| `POST /v1/play/{game_id}/step` | Move, advance, pause, resume, end or start the next hand |
+| `POST /v1/play/{game_id}/save` | Save the ended session in PostgreSQL and return its review ID |
+| `GET /v1/reviews` | List saved practice reviews, newest first |
+| `GET /v1/reviews/{review_id}` | Read the complete saved recording |
+| `DELETE /v1/reviews/{review_id}` | Remove a saved session by UUID |
+
+### Practice tables
+
+Send `{}` for the default buy-in, random cards and random seat. For a custom first deal use a body like this.
+
+```json
+{"name":"Yifan","chips":500,"small":3,"big":7,"seat":"p3","cards":"AsAd","bot_stacks":[300,400,500,600,700]}
+```
+
+The optional five bot stacks follow seat order, skipping the human. Each defaults to `chips`. Use positive whole chips up to one billion per starting stack or blind with the small blind below the big blind. Seats stay fixed while positions rotate.
+
+Use the returned `id` and latest `revision` for each step. For example, `{"revision":0,"action":"raise","to":21}` raises to 21 total on the current street. Only `bet` and `raise` accept `to`. Choose from `state.legal_actions` when `state.actor` is the human. Use `advance` for one bot action or the next board, and `next` after settlement. A stale revision returns 409. Fetch the latest state before proceeding.
+
+Each step increments the revision. Send `{"action":"pause","revision":1}` to freeze an active game at revision 1. A paused game accepts only `resume` or `end`. Ending an active or paused game is final. The response and subsequent table reads include a `review` with seat names and ordered hands. Each hand has a public event list and table frames. Frame zero includes both blinds, then frame *i* includes the first *i* subsequent actions or deals. Only a settled frame has a result. An unfinished hand stays at its last observed frame.
+
+Saving an ended game uses the server recording and is idempotent. Repeated saves return the same UUID, which is separate from the live table ID. Only saving and the reviews library require PostgreSQL for this workflow.
+
+Treat the table ID as private. Use a single API process. It retains the 128 most recently accessed tables in memory. Restarts and eviction expire them with a 404. Opponents' cards are visible only for live seats at a contested showdown.
 
 ### Separate simulation worker
 

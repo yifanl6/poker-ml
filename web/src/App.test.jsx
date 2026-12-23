@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import React from "react"
 import { it, expect, afterEach, beforeEach, vi } from "vitest"
-import { render, fireEvent, screen, cleanup, within } from "@testing-library/react"
+import { render, fireEvent, screen, cleanup, within, waitFor } from "@testing-library/react"
 import App from "./App"
+import { Moves } from "./Controls"
 import { examples, describe } from "./hands"
 
 const origin = `http://127.0.0.1:${Number(process.env.TEST_API_PORT || 8000)}`
@@ -11,6 +12,7 @@ const button = (name) => screen.getByRole("button", { name })
 const click = (name) => fireEvent.click(button(name))
 const live = process.env.TEST_LIVE === "1" ? it : it.skip
 const ids = []
+const reviewIds = []
 beforeEach(() => {
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true
@@ -22,13 +24,18 @@ beforeEach(() => {
     const response = await realFetch(origin + path, opts)
     if (opts?.method === "POST" && path === "/v1/hands" && response.ok)
       ids.push((await response.clone().json()).id)
+    if (opts?.method === "POST" && path.endsWith("/save") && response.ok)
+      reviewIds.push((await response.clone().json()).id)
     return response
   })
 })
 afterEach(async () => {
   cleanup()
+  sessionStorage.clear()
   window.history.replaceState(null, "", "/")
   vi.unstubAllGlobals()
+  for (const id of reviewIds.splice(0))
+    await realFetch(origin + "/v1/reviews/" + id, { method: "DELETE" })
   for (const id of ids.splice(0)) await realFetch(origin + "/v1/hands/" + id, { method: "DELETE" })
 })
 it("maps blinds, prior calls and board markers into the timeline", () => {
@@ -55,7 +62,8 @@ live("validates all bundled replay cutoffs against the API", async () => {
 })
 live("steps back and forward, changes the current branch, then restores it", async () => {
   render(<App />)
-  await screen.findByText("Showdown equity")
+  // The first call can include model warm-up on a newly started server.
+  await screen.findByText("Showdown equity", {}, { timeout: 5000 })
   click("Previous action")
   await screen.findByText("MrBlue to act")
   click("Next action")
@@ -127,4 +135,159 @@ live("deals a new board after preflop and protects already visible cards", async
   expect(screen.getByLabelText("As")).toBeTruthy()
   expect(screen.getByLabelText("Qc")).toBeTruthy()
   expect(screen.getByLabelText("7s")).toBeTruthy()
+})
+
+it("defaults to a random deal and requires two distinct cards and ordered blinds", () => {
+  window.history.replaceState(null, "", "/#play")
+  vi.stubGlobal("fetch", async () => ({ ok: true, json: async () => [] }))
+  render(<App />)
+  expect(screen.getByLabelText("Starting seat").value).toBe("")
+  expect(button("Deal hand").disabled).toBe(false)
+  click("As")
+  expect(button("Deal hand").disabled).toBe(true)
+  click("Ah")
+  expect(button("Ks").disabled).toBe(true)
+  click("Random cards")
+  expect(button("Ks").disabled).toBe(false)
+  fireEvent.change(screen.getByLabelText("Big blind"), { target: { value: "50" } })
+  expect(button("Deal hand").disabled).toBe(true)
+})
+
+live("plays a custom hand, resumes the same turn, pays out and rotates blinds", async () => {
+  render(<App />)
+  click("Play")
+  const enter = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
+  enter("Your name", "Yifan")
+  enter("Starting chips", "50")
+  enter("Small blind", "3")
+  enter("Big blind", "7")
+  enter("Starting seat", "p3")
+  fireEvent.click(screen.getByLabelText("Set individual bot stacks"))
+  enter("Alex", "42")
+  click("As")
+  click("Ad")
+  click("Deal hand")
+  await screen.findByText("Your action")
+  expect(screen.getByText(/Small blind 3 · Alex/)).toBeTruthy()
+  expect(screen.getByText(/Big blind 7 · Maya/)).toBeTruthy()
+  expect(screen.getByText("Yifan · Seat 3 · UTG")).toBeTruthy()
+  expect(screen.getByText("39")).toBeTruthy()
+  expect(document.querySelector(".spot3.hero")).toBeTruthy()
+  expect(button("Call 7")).toBeTruthy()
+  click("New table")
+  click("Resume table")
+  cleanup()
+  render(<App />)
+  await screen.findByText("Your action")
+  expect(screen.getAllByLabelText("As").length).toBe(2)
+  click("Raise")
+  expect(screen.getByLabelText("Raise to").value).toBe("14")
+  click("All-in")
+  click("Raise to 50")
+  await screen.findByText(/Hand complete/, {}, { timeout: 10000 })
+  click(/next hand/i)
+  await screen.findByText("Hand #2")
+  expect(screen.getByText(/Small blind 3 · Maya/)).toBeTruthy()
+  expect(screen.getByText(/Big blind 7 · Yifan/)).toBeTruthy()
+  click("End game")
+  click("End and review")
+  await screen.findByText("Session review")
+  expect(screen.getByText("1 of 2 completed")).toBeTruthy()
+  expect(screen.getByText("Hand stopped here")).toBeTruthy()
+  fireEvent.change(screen.getByLabelText("Review hand"), { target: { value: "0" } })
+  expect(screen.getByText("Your decision · 7 to call")).toBeTruthy()
+  click("Next action")
+  expect(screen.getByText("Raise to 50")).toBeTruthy()
+  click("Last action")
+  expect(screen.getByText(/Hand complete/)).toBeTruthy()
+  click("Previous decision")
+  expect(screen.getByRole("slider").value).toBe("0")
+  expect(screen.queryByText(/Hand complete/)).toBeNull()
+})
+
+live("pauses bot turns across reload, cancels then ends, saves and revisits the review", async () => {
+  window.history.replaceState(null, "", "/#play")
+  render(<App />)
+  const name = "Practice " + Date.now()
+  fireEvent.change(screen.getByLabelText("Your name"), { target: { value: name } })
+  fireEvent.change(screen.getByLabelText("Starting seat"), { target: { value: "p3" } })
+  click("Deal hand")
+  await screen.findByText("Your action")
+  click("Pause")
+  await screen.findByText("Game paused")
+  expect(screen.queryByText("Your action")).toBeNull()
+  click("End game")
+  click("Cancel")
+  click("Resume")
+  await screen.findByText("Your action")
+  click("Call 100")
+  await screen.findByText("Leo to act…")
+  click("Pause")
+  await screen.findByText("Game paused")
+  cleanup()
+  render(<App />)
+  await screen.findByText("Game paused")
+  await new Promise((resolve) => setTimeout(resolve, 620))
+  expect(screen.getByText("Leo to act")).toBeTruthy()
+  click("End game")
+  click("End and review")
+  await screen.findByText("Session review")
+  expect(screen.getByText("Net 0 chips · 0 BB")).toBeTruthy()
+  expect(screen.getByRole("slider").value).toBe("1")
+  expect(screen.queryByText("Resume")).toBeNull()
+  click("Previous decision")
+  expect(screen.getByText("Your decision · 100 to call")).toBeTruthy()
+  expect(screen.queryByText("Call 100")).toBeNull()
+  click("Save review")
+  await screen.findByText("Saved to Saved hands")
+  click("New table")
+  click("Back to review")
+  click("Saved hands")
+  fireEvent.click(await screen.findByText(name + " · Practice review"))
+  await screen.findByText("Session review")
+  expect(screen.getByText("Call 100")).toBeTruthy()
+  expect(screen.queryByText("Save review")).toBeNull()
+  click("Back to saved hands")
+  click("Delete review " + name)
+  click("Delete review")
+  await waitFor(() => expect(screen.queryByText(name + " · Practice review")).toBeNull())
+})
+
+it("offers a safe choice between folding and a free check", () => {
+  const onMove = vi.fn()
+  const state = {
+    actor: "p2",
+    hero: "p2",
+    legal_actions: ["fold", "check", "raise"],
+    to_call: 0,
+    min_to: 200,
+    max_to: 10000,
+  }
+  render(<Moves state={state} onMove={onMove} />)
+  click("Fold")
+  expect(screen.getByRole("dialog")).toBeTruthy()
+  expect(onMove).not.toHaveBeenCalled()
+  click("Close dialog")
+  expect(onMove).not.toHaveBeenCalled()
+  click("Fold")
+  click("Check for free")
+  expect(onMove).toHaveBeenCalledWith("check", undefined)
+  click("Fold")
+  click("Fold anyway")
+  expect(onMove).toHaveBeenLastCalledWith("fold", undefined)
+  expect(onMove).toHaveBeenCalledTimes(2)
+})
+
+live("folds in one click facing a bet and continues the session", async () => {
+  window.history.replaceState(null, "", "/#play")
+  render(<App />)
+  fireEvent.change(screen.getByLabelText("Starting seat"), { target: { value: "p3" } })
+  click("Deal hand")
+  await screen.findByText("Your action")
+  click("Fold")
+  expect(screen.queryByRole("dialog")).toBeNull()
+  await screen.findByText("Folded", { selector: ".hero .foldLabel" })
+  await screen.findByText(/Hand complete/, {}, { timeout: 10000 })
+  expect(screen.getByText(/You 0 chips/)).toBeTruthy()
+  expect(button(/next hand/i)).toBeTruthy()
 })

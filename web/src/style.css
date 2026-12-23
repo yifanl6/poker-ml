@@ -1790,3 +1790,136 @@ dialog::backdrop {
     }
   }
 }
+
+/* Practice table */
+.playSetup, .playLog {
+  padding: clamp(12px, 2vw, 24px);
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.playSetup {
+  max-width: 720px;
+}
+.playSetup .inline, .playLog .inline {
+  gap: 8px;
+}
+.setupGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.setupGrid label {
+  display: grid;
+  gap: 6px;
+}
+.playBlinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin-bottom: 18px;
+}
+.playPage .position.SB {
+  background: #28466b;
+  color: #b6e1ff;
+}
+.playPage .position.BB {
+  background: #543b14;
+  color: #ffe0a1;
+}
+.playBlinds .position {
+  position: static;
+}
+.playPage .identity strong {
+  max-width: clamp(65px, 9cqw, 105px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.playPage .spot3 .face {
+  bottom: auto;
+  top: calc(100% - 3px);
+}
+.playPage .seat:not(.spot0) .face {
+  --cardw: clamp(25px, 3.6cqw, 38px);
+}
+.playPage .playLog, .playBlinds, .playPage .moveRow {
+  overflow-wrap: anywhere;
+}
+.playEvents, .playSummary {
+  display: grid;
+  gap: 11px;
+}
+.playEvents {
+  max-height: 350px;
+  overflow: auto;
+}
+.playEvents strong {
+  white-space: nowrap;
+}
+.playSummary {
+  border-block: 1px solid var(--line);
+  padding-block: 14px;
+}
+.playSummary > strong {
+  color: var(--mint);
+}
+@media (max-width: 680px) {
+  nav button svg {
+    display: none;
+  }
+  .playPage .identity strong {
+    max-width: 47px;
+  }
+  .playPage .seat:not(.spot0) .avatar {
+    display: none;
+  }
+  .playPage .hero:not(.spot0) .badge {
+    min-width: 84px;
+  }
+  .playSetup .deck .mini {
+    --cardw: min(5vw, 33px);
+  }
+}
+.playEvents button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.reviewSummary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 22px;
+  padding: 14px 18px;
+  margin-bottom: 18px;
+}
+.reviewSummary label, .reviewControls .inline, .reviewTitle .tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.reviewControls, .reviewTitle {
+  flex-wrap: wrap;
+}
+.reviewControls button {
+  font-size: 13px;
+  padding-inline: 10px;
+}
+.reviewHint {
+  margin: 12px 0;
+}
+@media (max-width: 500px) {
+  .playPage .tools {
+    margin-left: 0;
+    flex-wrap: wrap;
+    flex-shrink: 1;
+  }
+  .reviewControls .inline {
+    gap: 4px;
+  }
+  .reviewControls button {
+    font-size: 12px;
+    padding-inline: 8px;
+  }
+}

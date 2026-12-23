@@ -42,6 +42,7 @@ export const examples = demos.map(([source, hero, cards, cursor, names, line]) =
   cursor,
 }))
 export function nameOf(game, seat) {
+  if (game.names) return game.names[seat]
   if (game.hand.hero === seat) return "Hero"
   const i = seats.indexOf(seat)
   return demos.find((d) => d[0] === game.source)?.[4][i] || "Player " + (i + 1)
@@ -87,6 +88,10 @@ export async function request(path, body, method = body ? "POST" : "GET", signal
   })
   if (res.status === 204) return
   const result = await res.json()
-  if (!res.ok) throw new Error(result.detail?.[0]?.msg || result.detail || "Request failed")
+  if (!res.ok) {
+    const error = new Error(result.detail?.[0]?.msg || result.detail || "Request failed")
+    error.status = res.status
+    throw error
+  }
   return result
 }
