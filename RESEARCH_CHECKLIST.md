@@ -68,7 +68,7 @@ Use [Predictor](src/inference.py) with hero cards and public actions. The packag
 | [20_opponent_ranges](notebooks/20_opponent_ranges.ipynb) | Predict distributions over legal hidden holdings using visible cards, blockers and public actions. Measure probability assigned to actual holdings. | Complete |
 | [21_equity_simulation](notebooks/21_equity_simulation.ipynb) | Simulate compatible holdings and remaining board cards. Verify split-pot shares and compare range assumptions. | Complete |
 | [22_action_response](notebooks/22_action_response.ipynb) | Predict fold, check, call, bet or raise for the next actor using the legal action set and public history. | Complete |
-| `23_bet_sizing` | Model responses to different legal sizes and flag sizes with little historical support. | Planned |
+| [23_bet_sizing](notebooks/23_bet_sizing.ipynb) | Model responses to different legal sizes and flag sizes with little historical support. | Complete |
 | `24_expected_value` | Compare legal actions and optimize sizing under explicit assumptions about future play and chip costs. | Planned |
 | `25_strategy_evaluation` | Evaluate decisions, simulation assumptions, profitability and regret against known policies. Account for unobserved alternatives in historical play. | Planned |
 
@@ -81,6 +81,8 @@ Notebook 21 [simulated showdown shares](src/equity.py) for 24,328 postflop decis
 Notebook 22 verified [public response probabilities](src/response.py) for all 74,575 development decisions. Log loss fell from 0.65974 to 0.62231 against smoothed frequencies. The multiway postflop gain came from unopened pots. Across 663 multiway decisions facing a wager, the gain was −0.01268 (paired 95% interval −0.03017 to 0.00461). For the 59 responses to a raise, the model predicted 20.6% calls on average and none were observed. Keep the Phase 1 GRU for heads-up check-or-bet decisions when the observer's cards are available.
 
 Use the [public model](artifacts/response_v1.json.gz) for new prefixes and matching fold models for branches in development recordings. In Notebook 23, compare against size-independent controls and measure historical support by situation and size. Action values will also need responses conditional on hidden holdings, future chip costs and side-pot eligibility.
+
+Notebook 23 found an average log loss reduction of 0.00980 (95% interval 0.00683 to 0.01267) from including price, with no clear gain over Notebook 22. Use [sizing neighborhoods](src/sizing.py) for historical support. No multiway postflop raise response met the exploratory threshold of 30 hands and 10 families within 0.10 pot fractions.
 
 ## Phase 3 · Interactive replay application
 
