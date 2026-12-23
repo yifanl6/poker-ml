@@ -205,11 +205,8 @@ class BettingRound:
             self.pending.clear()
 
 
-def public_decision(hero, cards, actions):
-    """Rebuild the acting player's view from just their deal and past public actions."""
-    cards = "".join(cards)
-    if hero not in SEATS or len(parse_cards(cards)) != 2:
-        raise ValueError("Expected a seat and two cards")
+def public_response(actions):
+    """Identify the next actor and rebuild a decision without any hole cards."""
     actions = list(actions)
     for raw in actions:
         fields = raw.split()
@@ -222,18 +219,39 @@ def public_decision(hero, cards, actions):
         starting_stacks=[10_000] * 6,
         blinds_or_straddles=[50, 100, 0, 0, 0, 0],
         source_path="public prefix",
-        actions=[f"d dh {hero} {cards}", *actions],
+        actions=actions,
     )
     frames = replay_hand(hand)
     tracker = BettingRound()
     for before, frame in zip(frames, frames[1:]):
+        if frame.kind == "board":
+            expected = {0: 3, 3: 4, 4: 5}.get(len(before.state.board))
+            if len(frame.state.board) != expected:
+                raise ValueError("Invalid public board transition")
+        elif frame.kind == "fold" and not before.state.to_call(frame.raw.split()[0]):
+            raise ValueError("Folding for free is outside the modeled action set")
         tracker.advance(before, frame)
     s = frames[-1].state
-    if len(set(parse_cards(cards) + s.board)) != 2 + len(s.board):
+    if len(set(s.board)) != len(s.board):
         raise ValueError("Duplicate visible card")
-    if not tracker.pending or hero != tracker.pending[0]:
+    row, rivals = tracker.view(s)
+    row.pop("hero_cards")
+    return row, rivals
+
+
+def public_decision(hero, cards, actions):
+    """Rebuild the acting player's view from just their deal and past public actions."""
+    cards = "".join(cards)
+    if hero not in SEATS or len(parse_cards(cards)) != 2:
+        raise ValueError("Expected a seat and two cards")
+    row, rivals = public_response(actions)
+    visible = parse_cards(cards + row["board"])
+    if len(set(visible)) != len(visible):
+        raise ValueError("Duplicate visible card")
+    if hero != row["actor"]:
         raise ValueError("Hero has no decision at this cutoff")
-    return tracker.view(s)
+    row["hero_cards"] = cards
+    return row, rivals
 
 
 def extract_hand(hand, family, fold):

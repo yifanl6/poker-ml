@@ -67,7 +67,7 @@ Use [Predictor](src/inference.py) with hero cards and public actions. The packag
 | [19_multiway_decisions](notebooks/19_multiway_decisions.ipynb) | Expand beyond heads-up opening bets to every pre-action state and live opponent. | Complete |
 | [20_opponent_ranges](notebooks/20_opponent_ranges.ipynb) | Predict distributions over legal hidden holdings using visible cards, blockers and public actions. Measure probability assigned to actual holdings. | Complete |
 | [21_equity_simulation](notebooks/21_equity_simulation.ipynb) | Simulate compatible holdings and remaining board cards. Verify split-pot shares and compare range assumptions. | Complete |
-| `22_action_response` | Predict fold, check, call, bet or raise conditional on the actions available to each opponent. | Planned |
+| [22_action_response](notebooks/22_action_response.ipynb) | Predict fold, check, call, bet or raise for the next actor using the legal action set and public history. | Complete |
 | `23_bet_sizing` | Model responses to different legal sizes and flag sizes with little historical support. | Planned |
 | `24_expected_value` | Compare legal actions and optimize sizing under explicit assumptions about future play and chip costs. | Planned |
 | `25_strategy_evaluation` | Evaluate decisions, simulation assumptions, profitability and regret against known policies. Account for unobserved alternatives in historical play. | Planned |
@@ -78,7 +78,9 @@ Notebook 20 estimates a [range per opponent](src/ranges.py). Adding postflop act
 
 Notebook 21 [simulated showdown shares](src/equity.py) for 24,328 postflop decisions. Across 2,777 multiway decisions, action-based ranges reduced mean squared error by 0.01039 relative to uniform dealing (paired 95% interval 0.00844 to 0.01252). The reference integrates every legal runout given the recorded live hands. Narrowing the ranges gave no clear improvement. Keep the original ranges and use the saved development forecasts in `data/processed/equity/oof.csv.gz`. Reserve `reference.csv.gz` for evaluation.
 
-Notebook 22 will model legal responses. The equity estimates assume all live seats share eligibility for one pot and reach showdown. Action values also require response probabilities, future chip costs and side-pot eligibility.
+Notebook 22 verified [public response probabilities](src/response.py) for all 74,575 development decisions. Log loss fell from 0.65974 to 0.62231 against smoothed frequencies. The multiway postflop gain came from unopened pots. Across 663 multiway decisions facing a wager, the gain was −0.01268 (paired 95% interval −0.03017 to 0.00461). For the 59 responses to a raise, the model predicted 20.6% calls on average and none were observed. Keep the Phase 1 GRU for heads-up check-or-bet decisions when the observer's cards are available.
+
+Use the [public model](artifacts/response_v1.json.gz) for new prefixes and matching fold models for branches in development recordings. In Notebook 23, compare against size-independent controls and measure historical support by situation and size. Action values will also need responses conditional on hidden holdings, future chip costs and side-pot eligibility.
 
 ## Phase 3 · Interactive replay application
 
