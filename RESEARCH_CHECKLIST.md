@@ -70,7 +70,7 @@ Use [Predictor](src/inference.py) with hero cards and public actions. The packag
 | [22_action_response](notebooks/22_action_response.ipynb) | Predict fold, check, call, bet or raise for the next actor using the legal action set and public history. | Complete |
 | [23_bet_sizing](notebooks/23_bet_sizing.ipynb) | Model responses to different legal sizes and flag sizes with little historical support. | Complete |
 | [24_expected_value](notebooks/24_expected_value.ipynb) | Compare legal actions and optimize sizing under explicit assumptions about future play and chip costs. | Complete |
-| `25_strategy_evaluation` | Evaluate decisions, simulation assumptions, profitability and regret against known policies. Account for unobserved alternatives in historical play. | Planned |
+| [25_strategy_evaluation](notebooks/25_strategy_evaluation.ipynb) | Evaluate decisions, simulation assumptions, profitability and regret against known policies. Account for unobserved alternatives in historical play. | Complete |
 
 Notebook 19 preserves the 57 development families and five folds. The 2,777 multiway postflop decisions come from 465 distinct hands. Only 59 face a raise, including no observed calls. Keep rare situations visible when evaluating response and sizing models.
 
@@ -80,11 +80,13 @@ Notebook 21 [simulated showdown shares](src/equity.py) for 24,328 postflop decis
 
 Notebook 22 verified [public response probabilities](src/response.py) for all 74,575 development decisions. Log loss fell from 0.65974 to 0.62231 against smoothed frequencies. The multiway postflop gain came from unopened pots. Across 663 multiway decisions facing a wager, the gain was −0.01268 (paired 95% interval −0.03017 to 0.00461). For the 59 responses to a raise, the model predicted 20.6% calls on average and none were observed. Keep the Phase 1 GRU for heads-up check-or-bet decisions when the observer's cards are available.
 
-Use the [public model](artifacts/response_v1.json.gz) for new prefixes and matching fold models for branches in development recordings. In Notebook 23, compare against size-independent controls and measure historical support by situation and size. Action values will also need responses conditional on hidden holdings, future chip costs and side-pot eligibility.
+Use the [public model](artifacts/response_v1.json.gz) for new prefixes and matching fold models for branches in development recordings. The later decision simulations assume equal starting stacks with no side pots.
 
 Notebook 23 found an average log loss reduction of 0.00980 (95% interval 0.00683 to 0.01267) from including price, with no clear gain over Notebook 22. Use [sizing neighborhoods](src/sizing.py) for historical support. No multiway postflop raise response met the exploratory threshold of 30 hands and 10 families within 0.10 pot fractions.
 
 Notebook 24 compares legal postflop actions using [a bounded betting tree](src/expected_value.py). On river 100_11 the top covered choice switches from checking to a quarter-pot bet when hero always calls a raise. On flop 100_3 the call estimate changed sign across seeds and all raises failed the support screen. These decision values depend on the assumed continuation and are not realized profits.
+
+Notebook 25 evaluated 1,313 checked-to heads-up rivers against [three simulated defenders](src/strategy.py). The screened strategy ranged from −1.00 to +2.60 BB per decision relative to checking. Only one of 408 unrestricted all-ins met the historical support screen. Replacing those all-ins with checks changed the sign of the gain against two defenders. Keep the assumptions and support flags visible in any replay. These simulations do not establish real-world profitability.
 
 ## Phase 3 · Interactive replay application
 
