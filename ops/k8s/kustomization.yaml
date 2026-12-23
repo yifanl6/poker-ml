@@ -1,0 +1,36 @@
+# Private application tier for an existing cloud Kubernetes namespace.
+# PostgreSQL is supplied separately by the operator.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - worker.yaml
+  - api.yaml
+patches:
+  - target:
+      kind: Deployment
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: IfNotPresent
+      - op: add
+        path: /spec/template/spec/imagePullSecrets
+        value: [{name: registry-pull}]
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: api
+      spec:
+        template:
+          spec:
+            containers:
+              - name: api
+                env:
+                  - name: DATABASE_URL
+                    value: null
+                    valueFrom:
+                      secretKeyRef:
+                        name: riverlens-postgres
+                        key: url
+                  - name: PGPASSWORD
+                    $patch: delete

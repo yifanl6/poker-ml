@@ -99,3 +99,25 @@ Notebook 25 evaluated 1,313 checked-to heads-up rivers against [three simulated 
 - [x] Show held-out metrics, interactive calibration plots and simulated strategy comparisons on the [research dashboard](web/src/Research.jsx).
 - [x] Explain recommendations and their uncertainty. Validate chip conservation, legal moves, deterministic replay and agreement with saved inference artifacts.
 - [ ] Monitor changing input distributions and probability reliability on new recordings.
+
+## Phase 4 · Docker
+
+- [x] Separate the [simulation worker](src/worker.py) from the public API and test parity, timeouts and recovery.
+- [x] Define a [CPU image](Dockerfile), [Compose stack](compose.yaml) and [automated service checks](.github/workflows/services.yml).
+- [x] Build the image and run the [Docker lab](ops/README.md) with a real engine. Compare one and two workers.
+
+## Phase 5 · Kubernetes
+
+- [x] Define [services, deployments, storage and CPU autoscaling](ops/k8s). Validate the resource schemas.
+- [x] Prepare [Minikube deployment and recovery exercises](ops/cluster.sh) and a [loopback load test](ops/probe.py).
+- [x] Start the local cluster and verify service discovery and persistence.
+- [x] Replace a worker pod, observe recovery and measure scale-out to three workers and scale-down to one.
+
+## Phase 6 · Production engineering
+
+- [x] Build a [CI/CD workflow](.github/workflows/services.yml) with separate tests, manual cluster validation and opt-in private deployment.
+- [x] Register and independently reload the local [MLflow model](ops/registry.py) and compare its results with both deployments.
+- [x] Monitor the Compose API and worker with [Prometheus](ops/monitoring), structured request logs and alert rules.
+- [x] Measure [local benchmark results](ops/benchmark.md) and retain reproducible commands.
+- [x] Render [private cloud manifests](ops/k8s/kustomization.yaml) and validate against the local Kubernetes API.
+- [ ] Run the workflow on GitHub and verify deployment in an authorized cloud environment. See the [production guide](ops/production.md).

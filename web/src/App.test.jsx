@@ -5,7 +5,7 @@ import { render, fireEvent, screen, cleanup, within } from "@testing-library/rea
 import App from "./App"
 import { examples, describe } from "./hands"
 
-const origin = "http://127.0.0.1:8000"
+const origin = `http://127.0.0.1:${Number(process.env.TEST_API_PORT || 8000)}`
 const realFetch = globalThis.fetch
 const button = (name) => screen.getByRole("button", { name })
 const click = (name) => fireEvent.click(button(name))

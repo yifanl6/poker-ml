@@ -7,13 +7,16 @@ import logging
 from pathlib import Path
 
 from fastapi import FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
+import httpx
 import psycopg
-from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from src.analysis_service import Analysis, AnalysisInput, AnalysisService, Prediction
-from src.table import InvalidPrefix, Prefix, Table, TableView
+from src.table import Prefix, Table, TableView
+from src.simulation_http import configure_errors, remote_analysis
+from src.telemetry import monitor
 from src.dashboard_data import ARTIFACT
 from src import library
 
@@ -22,15 +25,31 @@ from src import library
 async def lifespan(app: FastAPI):
     app.state.service = AnalysisService()
     app.state.dsn = os.getenv("DATABASE_URL")
+    if os.getenv("REQUIRE_DATABASE") == "1" and not app.state.dsn:
+        raise RuntimeError("Set DATABASE_URL when REQUIRE_DATABASE=1")
     if app.state.dsn:
         try:
             library.initialize(app.state.dsn)
         except psycopg.Error:
+            if os.getenv("REQUIRE_DATABASE") == "1":
+                raise
             logging.warning("Saved hands unavailable. Check PostgreSQL and restart the service.")
             app.state.dsn = None
+    url = os.getenv("SIMULATION_URL")
+    app.state.worker = None
     try:
-        yield
+        if url:
+            # A fresh connection lets a Service distribute work across new replicas.
+            async with httpx.AsyncClient(
+                base_url=url, trust_env=False, timeout=httpx.Timeout(30, connect=2),
+                limits=httpx.Limits(max_connections=32, max_keepalive_connections=0),
+            ) as worker:
+                app.state.worker = worker
+                yield
+        else:
+            yield
     finally:
+        app.state.worker = None
         del app.state.service
 
 
@@ -41,6 +60,8 @@ app = FastAPI(
     description="Six seats, 50/100 blinds and 10,000 chips per seat. Send only hero cards and public PHH events through the current moment.",
 )
 app.include_router(library.router)
+configure_errors(app)
+monitor(app, "api")
 
 
 @app.exception_handler(psycopg.Error)
@@ -63,28 +84,15 @@ async def private_response(request: Request, call_next):
     return response
 
 
-@app.exception_handler(RequestValidationError)
-async def validation_error(request: Request, exc: RequestValidationError):
-    # FastAPI's default validation payload can echo a private card deal.
-    issues = [{"loc": item["loc"], "msg": item["msg"], "type": item["type"]} for item in exc.errors()]
-    return JSONResponse(status_code=422, content={"detail": issues})
-
-
-@app.exception_handler(InvalidPrefix)
-async def invalid_prefix(request: Request, exc: InvalidPrefix):
-    return JSONResponse(
-        status_code=422,
-        content={"detail": [{"loc": ["body"], "msg": str(exc), "type": "invalid_prefix"}]},
-    )
-
-
 @app.get("/health")
-def health(request: Request):
+async def health(request: Request):
     """Report readiness once the model artifacts have loaded."""
     models = request.app.state.service.gru.models
     return {
         "status": "ready",
+        "bundle_id": request.app.state.bundle_id,
         "library": "postgresql" if request.app.state.dsn else "disabled",
+        "simulation": "worker" if request.app.state.worker is not None else "local",
         "gru_models": {key: len(v) for key, v in models.items()},
         "device": "cpu",
         "bundles": ["gru_v1", "ranges_v1", "response_v1", "sizing_v1"],
@@ -104,9 +112,12 @@ def predict(prefix: Prefix, request: Request) -> Prediction:
 
 
 @app.post("/v1/analyze")
-def analyze(prefix: AnalysisInput, request: Request) -> Analysis:
+async def analyze(prefix: AnalysisInput, request: Request) -> Analysis:
     """Evaluate hero's legal postflop choices using the assumption-limited betting tree."""
-    return request.app.state.service.analyze(prefix)
+    worker = request.app.state.worker
+    if worker is not None:
+        return await remote_analysis(worker, prefix)
+    return await run_in_threadpool(request.app.state.service.analyze, prefix)
 
 
 dist = Path(__file__).resolve().parents[1] / "web" / "dist"

@@ -118,9 +118,21 @@ def equity_summary(d: Decision, seed: int) -> Equity:
 
 
 class AnalysisService:
-    def __init__(self):
-        self.gru = Predictor()
-        self.models = Models.load()
+    def __init__(self, *, bundle=None):
+        if bundle is None:
+            self.gru = Predictor()
+            self.models = Models.load()
+        else:
+            from src.ranges import RangeModel
+            from src.response import ResponseModel
+            from src.sizing import SizingModel
+
+            self.gru = Predictor(bundle / "gru_v1.zip")
+            self.models = Models(
+                RangeModel.load(bundle / "ranges_v1.json.gz"),
+                ResponseModel.load(bundle / "response_v1.json.gz"),
+                SizingModel.load(bundle / "sizing_v1.json.gz"),
+            )
         if self.gru.metadata["excluded_fold"] is not None or any(
             set(m.folds) != set(range(1, 6))
             for m in (self.models.ranges, self.models.responses, self.models.sizing)

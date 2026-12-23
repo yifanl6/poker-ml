@@ -1,0 +1,17 @@
+groups:
+  - name: riverlens
+    rules:
+      - alert: SimulationUnavailable
+        expr: absent(up{job="riverlens",service="worker"} == 1)
+        for: 1m
+        annotations:
+          summary: No simulation worker has been reachable for one minute.
+      - alert: APIUnavailable
+        expr: absent(up{job="riverlens",service="api"} == 1)
+        for: 1m
+        annotations:
+          summary: No API instance has been reachable for one minute.
+      - alert: AnalysisFailures
+        expr: sum(increase(riverlens_requests_total{role="api",route="/v1/analyze",status=~"5.."}[5m])) >= 3
+        annotations:
+          summary: Three or more analysis failures in the past five minutes.

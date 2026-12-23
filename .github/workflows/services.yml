@@ -1,0 +1,154 @@
+name: RiverLens services
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Publish and deploy to the configured private production cluster
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  registry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      MLFLOW_ENABLE_TELEMETRY: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Verify registry round trip on a clean filesystem
+        run: |
+          python -m pip download --only-binary=:all: --no-deps --index-url https://download.pytorch.org/whl/cpu -d "$RUNNER_TEMP" torch==2.16.0
+          python -m pip install "$RUNNER_TEMP"/torch-*.whl -r requirements-registry.txt
+          python -m ops.registry
+
+  compose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      RIVERLENS_PORT: "8000"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prepare isolated Compose configuration
+        run: |
+          echo "RIVERLENS_DB_PASSWORD=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
+          bash -n ops/cluster.sh
+          bash -n ops/release.sh
+          bash ops/release.sh "ghcr.io/example/riverlens@sha256:$(printf %064d 0)" > "$RUNNER_TEMP/release.yaml"
+      - name: Test the CPU serving image without research data
+        run: |
+          docker compose config --quiet
+          docker compose --profile monitoring build prometheus
+          docker compose --profile monitoring run --rm --entrypoint promtool prometheus check config /etc/prometheus/prometheus.yml
+          docker build --target test -t riverlens:test .
+          docker run --rm riverlens:test
+      - name: Exercise the API, worker and PostgreSQL
+        run: |
+          docker compose build api
+          docker compose up -d --wait --wait-timeout 180
+          python3 ops/probe.py smoke --port 8000
+          python3 ops/probe.py load --port 8000 --seconds 10 --report benchmark.json
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('benchmark.json') != ''
+        with:
+          name: benchmark
+          path: benchmark.json
+      - name: Run the frontend against the containerized API
+        run: |
+          npm ci --prefix web
+          npm run test:live --prefix web
+      - name: Check worker outage and recovery
+        run: |
+          docker compose stop worker
+          python3 ops/probe.py offline --port 8000
+          docker compose up -d --no-deps --wait --wait-timeout 120 worker
+          python3 ops/probe.py smoke --port 8000
+      - if: failure()
+        run: docker compose logs --tail 80
+      - if: always()
+        run: docker compose down --volumes
+
+  minikube:
+    if: github.event_name == 'workflow_dispatch'
+    needs: [compose, registry]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy on the disposable runner
+        run: |
+          export LAB_CPUS=$(( $(nproc) < 3 ? 2 : 3 ))
+          bash ops/cluster.sh up
+      - name: Verify worker replacement and CPU scale-out
+        run: |
+          bash ops/cluster.sh forward &
+          forward=$!
+          trap 'kill "$forward" || true' EXIT
+          curl --retry 20 --retry-delay 1 --retry-connrefused --fail http://127.0.0.1:8020/health
+          bash ops/cluster.sh recovery
+          bash ops/cluster.sh scale
+          bash ops/cluster.sh cooldown
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('.riverlens/benchmark-kubernetes.json') != ''
+        with:
+          name: benchmark-kubernetes
+          path: .riverlens/benchmark-kubernetes.json
+          include-hidden-files: true
+      - if: failure()
+        run: kubectl --context riverlens-lab -n riverlens describe pods,hpa
+
+  production:
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/main'
+    needs: minikube
+    runs-on: ubuntu-24.04
+    environment: production
+    concurrency: riverlens-production
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify deployment configuration
+        env:
+          KUBE_CONFIG_B64: ${{ secrets.KUBE_CONFIG_B64 }}
+          RIVERLENS_CONTEXT: ${{ vars.RIVERLENS_CONTEXT }}
+        run: |
+          test -n "$KUBE_CONFIG_B64" && test -n "$RIVERLENS_CONTEXT" || exit 1
+          umask 077
+          printf %s "$KUBE_CONFIG_B64" | base64 --decode > "$RUNNER_TEMP/kubeconfig"
+          echo "KUBECONFIG=$RUNNER_TEMP/kubeconfig" >> "$GITHUB_ENV"
+          kubectl --kubeconfig "$RUNNER_TEMP/kubeconfig" --context "$RIVERLENS_CONTEXT" -n riverlens-production get secret riverlens-postgres registry-pull -o name
+      - name: Test the exact release image
+        run: |
+          echo "RIVERLENS_DB_PASSWORD=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
+          docker build --target app -t riverlens:local .
+      - name: Verify before publishing
+        run: |
+          docker compose up -d --no-build --wait --wait-timeout 180
+          python3 ops/probe.py smoke
+          docker compose down --volumes
+      - name: Publish and roll out by digest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RIVERLENS_CONTEXT: ${{ vars.RIVERLENS_CONTEXT }}
+        run: |
+          repo="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag riverlens:local "$repo:$GITHUB_SHA"
+          docker push "$repo:$GITHUB_SHA"
+          image=$(docker inspect --format '{{index .RepoDigests 0}}' "$repo:$GITHUB_SHA")
+          bash ops/release.sh "$image" deploy
+          echo "Deployed $image" >> "$GITHUB_STEP_SUMMARY"

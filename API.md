@@ -15,7 +15,8 @@ Open the [interactive API documentation](http://127.0.0.1:8000/docs) to try the 
 
 | Request | Output |
 | --- | --- |
-| `GET /health` | Model counts, device, saved-hand availability and loaded bundles |
+| `GET /health` | Model counts, device, saved-hand availability, simulation mode and bundle fingerprint |
+| `GET /metrics` | Prometheus counters, latency histograms, in-flight requests and model fingerprint |
 | `GET /v1/research` | Development metrics, calibration bins, confidence intervals and synthetic strategies |
 | `GET /v1/hands` | Local saved replays, newest first |
 | `POST /v1/hands` | Save a title, validated hand, cursor and optional source label |
@@ -23,6 +24,12 @@ Open the [interactive API documentation](http://127.0.0.1:8000/docs) to try the 
 | `POST /v1/state` | Table, positions, stacks, pot, turn order and legal actions |
 | `POST /v1/predict` | Table plus public next-action forecasts and an applicable hero-aware GRU forecast |
 | `POST /v1/analyze` | Predictions, range summaries, current lead, showdown share and action values when hero is next postflop |
+
+### Separate simulation worker
+
+The [infrastructure lab](ops/README.md) sets `SIMULATION_URL=http://worker:8000` on the API. Only `POST /v1/analyze` crosses that boundary. With this variable unset the API performs analysis in process. The private worker uses `src.worker:app` and exposes analysis, health and metrics. It has no database credentials. Each replica handles one CPU job at a time.
+
+The API reports `simulation` as `worker` or `local`. Its health endpoint checks the API process itself, so a worker outage leaves replay and prediction available. Use the lab's smoke check to verify the whole path. Analysis returns 503 for an unavailable worker, 504 for a timeout and 502 for an invalid or failed upstream response. Invalid public actions still return 422. Setting `REQUIRE_DATABASE=1` makes API startup fail if PostgreSQL cannot initialize so the container manager can retry.
 
 ## Replay a decision
 

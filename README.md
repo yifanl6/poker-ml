@@ -2,6 +2,8 @@
 
 RiverLens combines a React poker replayer, FastAPI inference, PostgreSQL hand storage and an interactive research dashboard. It uses the trained Pluribus models in `artifacts/`. The four included replay examples and the dashboard run without the raw research dataset.
 
+For Phases 4 and 5, follow the [Docker and Kubernetes lab](ops/README.md) to run a separate simulation worker, test failures and measure autoscaling. The [Phase 6 guide](ops/production.md) covers this Mac's local setup, MLflow, Prometheus, benchmarks and the private cloud release workflow. The native setup below works independently.
+
 ## Run the application
 
 Use Python 3.11, Node.js 22.12 or newer and npm. From the project root on macOS or Linux, run
@@ -40,7 +42,7 @@ The Vite dev server proxies API requests to port 8000. The live React tests run 
 
 ## Research notebooks
 
-See the [research checklist](RESEARCH_CHECKLIST.md) for the three phases and the [API guide](API.md) for input formats and scope. Use the project's virtual environment as the Jupyter kernel. Reproduce the research with the source data below. Rebuild the dashboard artifact with `.venv/bin/python -m src.dashboard_data` after generating the development tables in Notebooks 17, 22, 23 and 25.
+See the [research checklist](RESEARCH_CHECKLIST.md) for all six phases and the [API guide](API.md) for input formats and scope. Use the project's virtual environment as the Jupyter kernel. Reproduce the research with the source data below. Rebuild the dashboard artifact with `.venv/bin/python -m src.dashboard_data` after generating the development tables in Notebooks 17, 22, 23 and 25.
 
 ## Replay a hand in Python
 

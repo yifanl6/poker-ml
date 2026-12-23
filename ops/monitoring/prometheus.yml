@@ -1,0 +1,16 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 10s
+rule_files:
+  - /etc/prometheus/alerts.yml
+scrape_configs:
+  - job_name: riverlens
+    dns_sd_configs:
+      - names: [api, worker]
+        type: A
+        port: 8000
+        refresh_interval: 10s
+    relabel_configs:
+      - source_labels: [__meta_dns_name]
+        regex: '(api|worker)\.?'
+        target_label: service
