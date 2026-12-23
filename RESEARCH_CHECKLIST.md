@@ -65,7 +65,7 @@ Use [Predictor](src/inference.py) with hero cards and public actions. The packag
 | Notebook | Purpose | Status |
 | --- | --- | --- |
 | [19_multiway_decisions](notebooks/19_multiway_decisions.ipynb) | Expand beyond heads-up opening bets to every pre-action state and live opponent. | Complete |
-| `20_opponent_ranges` | Predict distributions over legal hidden holdings using visible cards, blockers and public actions. Measure probability assigned to actual holdings. | Planned |
+| [20_opponent_ranges](notebooks/20_opponent_ranges.ipynb) | Predict distributions over legal hidden holdings using visible cards, blockers and public actions. Measure probability assigned to actual holdings. | Complete |
 | `21_equity_simulation` | Run conditional Monte Carlo simulations over compatible opponent holdings and remaining board cards. Check split-pot shares against exact examples. | Planned |
 | `22_action_response` | Predict fold, check, call, bet or raise conditional on the actions available to each opponent. | Planned |
 | `23_bet_sizing` | Model responses to different legal sizes and flag sizes with little historical support. | Planned |
@@ -73,6 +73,8 @@ Use [Predictor](src/inference.py) with hero cards and public actions. The packag
 | `25_strategy_evaluation` | Evaluate decisions, simulation assumptions, profitability and regret against known policies. Account for unobserved alternatives in historical play. | Planned |
 
 Notebook 19 preserves the 57 development families and five folds. The 2,777 multiway postflop decisions come from 465 distinct hands. Only 59 face a raise, including no observed calls. Keep rare situations visible when evaluating response and sizing models.
+
+Notebook 20 estimates a [range per opponent](src/ranges.py). Adding postflop actions reduced multiway log loss by 0.04834 compared with preflop actions alone (paired 95% interval 0.03442 to 0.06090). The 90% sets covered 95.15% of recorded holdings. In Notebook 21, check sensitivity to range concentration and require mutually compatible holdings. Use the matching fold model for development evaluation and the [full model](artifacts/ranges_v1.json.gz) for new hands.
 
 ## Phase 3 · Interactive replay application
 
