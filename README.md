@@ -24,6 +24,18 @@ The local launcher starts PostgreSQL on a private socket, stores its cluster und
 
 In **Play**, choose your name, starting chips and blinds. Set individual bot stacks if you want different buy-ins. Leave your seat and cards random or select either for the first hand. Seat 1 starts in the small blind, seat 2 in the big blind and seat 6 on the button. Enter amounts in whole chips. A raise is the total for the current street. Fold is available on your turn. If checking is free, you can confirm the fold or check instead.
 
+Choose **Table mode** before dealing. Each bot keeps its personality across hands, pauses, button rotations and rebuys. The deck is shuffled independently of the lineup.
+
+| Mode | Opponents |
+| --- | --- |
+| Mixed (default) | Each bot independently draws one of the six styles with equal probability. Styles can repeat. |
+| Beginner | Each bot draws tight-passive or calling station with equal probability. |
+| Aggressive | Each bot draws tight-aggressive, loose-aggressive or maniac with equal probability. |
+| Hidden | Same independent draws as Mixed. Styles stay private during play and in reviews. |
+| Custom | Choose each bot's style by name. Balanced is the default for each selector. |
+
+Tight players enter fewer pots. Aggressive players raise more, calling stations continue with weaker hands, and maniacs can bet more than the pot. Balanced mixes actions according to estimated equity. These are fixed practice tendencies. Selecting a mode leaves the Research notebook and its strategy simulation unchanged.
+
 Choose a seat directly on the preview or use **Starting seat**. During your turn, **Hero equity** shows your estimated showdown share and, from the flop onward, your chance of being strictly ahead. Select a wager in **Action values** to preview the next bot's response. The buttons below the table play your move immediately. Choose **Bet** or **Raise** with the arrow for a custom amount. The history icon switches between analysis and the action log.
 
 The live panel uses practice bot ranges. It compares legal actions and half-pot and three-quarter-pot wagers, capped to legal totals. The highest displayed estimate is marked **Best EV**. This assumes each opponent responds independently given their simulated cards, treats raises as calls, and checks down the remaining streets. Use the estimates for practice. The session review lets you try your own call assumptions.

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react"
+import { personalities, tableModes } from "./opponents"
 import { DecisionSimulation } from "./DecisionSimulation"
 import { Timeline } from "./Controls"
 import { Card, PokerTable } from "./Table"
@@ -198,6 +199,16 @@ export function Review({ review, gameId, reviewId, exit }) {
         </strong>
         {completed.length < hands.length && <small>Unfinished hands are excluded from net chips.</small>}
       </div>
+      {review.table_mode && (
+        <div className="reviewLineup">
+          <strong>{tableModes[review.table_mode][0]} table</strong>
+          {Object.entries(review.bot_personalities ?? {}).map(([seat, style]) => (
+            <span key={seat}>
+              {names[seat]} · {personalities[style][0]}
+            </span>
+          ))}
+        </div>
+      )}
       <Blinds game={game} />
       <div className="workspace">
         <div className="left">

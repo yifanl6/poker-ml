@@ -1,15 +1,17 @@
 import React, { useState } from "react"
 import { Chip, Card, Portrait } from "./Table"
+import { personalities, tableModes } from "./opponents"
 import { Blinds } from "./Review"
 import { fmt, pct, pretty, seats } from "./hands"
 
-export function PracticeHeader({ small, big, number, children }) {
+export function PracticeHeader({ small, big, number, mode, children }) {
   return (
     <div className="practiceHead">
       <div>
         <h1>{number ? "Live 6-max table" : "Set up your table"}</h1>
         <div className="gameType">
           NL Hold’em · {fmt(+small)} / {fmt(+big)} · <span>{number ? "Hand #" + number : "6-max"}</span>
+          {mode && " · " + tableModes[mode][0]}
         </div>
         <div className="tools">{children}</div>
       </div>
@@ -22,6 +24,7 @@ function Chair({ p, index, game, choose }) {
   const hero = p.seat === s.hero
   const turn = p.seat === s.actor
   const bot = seats.filter((seat) => seat !== s.hero).indexOf(p.seat)
+  const style = personalities[game.bot_personalities?.[p.seat]]
   const cards = hero ? s.hero_cards : s.result?.shown[p.seat]?.cards
   const status = choose
     ? hero
@@ -70,6 +73,12 @@ function Chair({ p, index, game, choose }) {
             <span>{fmt(p.stack)}</span>
             <span className={p.folded ? "chairStatus foldLabel" : "chairStatus"}>{status}</span>
           </span>
+          {style && (
+            <small className="botStyle" title={style[1]}>
+              {style[0]}
+            </small>
+          )}
+          {!hero && game.table_mode === "hidden" && <small className="botStyle">Hidden</small>}
         </span>
       </Tag>
       {p.position === "BTN" && (
@@ -225,6 +234,9 @@ export function Insights({ game, report, retry }) {
           </section>
           {selected && <Responses move={selected} game={game} />}
           <div className="assumptions">
+            {game.table_mode === "hidden" && (
+              <p>Forecasts use public actions without the hidden styles.</p>
+            )}
             {selected && <p>Select a wager above to compare bot responses.</p>}
             <p>
               Estimated EV counts raises as calls and assumes no later betting. Actual play can differ.

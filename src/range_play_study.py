@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 from threadpoolctl import threadpool_limits
 
-from src.play import Hand, bot_move
+from src.play import Hand
 from src.range_v2 import BOT_BUNDLE, BOT_HEADS, RangeV2, Spot, card_features, design
 from src.range_v2_cv import OUT, fit
 from src.ranges import HOLDINGS, INDEX, CLASS_ID
@@ -22,16 +22,7 @@ def deal(rng, number):
     frames = [hand.view()]
     while not hand.result:
         if hand.actor == hand.hero:
-            hand.act(
-                *bot_move(
-                    cards=hand.holes[hand.hero],
-                    board=hand.board,
-                    opponents=len(hand.live) - 1,
-                    pot=hand.pot,
-                    options=hand.options(),
-                    rng=hand.bot_rng,
-                )
-            )
+            hand.act(*hand.bot_decision())
         else:
             hand.advance()
         frames.append(hand.view())

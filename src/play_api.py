@@ -10,6 +10,7 @@ from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from src import library
+from src.bots import Personality, TableMode, lineup
 from src.play import Hand
 from src.replay import SEATS
 from src.table import Seat
@@ -23,6 +24,8 @@ class Setup(BaseModel):
     name: str = Field(default="You", min_length=1, max_length=24)
     chips: Chips = 10_000
     bot_stacks: list[Chips] | None = Field(default=None, min_length=5, max_length=5)
+    table_mode: TableMode = "mixed"
+    bot_personalities: list[Personality] | None = Field(default=None, min_length=5, max_length=5)
     small: Chips = 50
     big: Chips = 100
     seat: Seat | None = None
@@ -30,6 +33,8 @@ class Setup(BaseModel):
 
     @model_validator(mode="after")
     def validate_deal(self):
+        if (self.table_mode == "custom") != (self.bot_personalities is not None):
+            raise ValueError("Supply five bot personalities only for a custom table.")
         if self.small >= self.big:
             raise ValueError("The small blind must be less than the big blind.")
         if self.cards and self.cards[:2] == self.cards[2:]:
@@ -56,7 +61,12 @@ class Game:
         hero = SEATS.index(setup.seat) if setup.seat else randbelow(6)
         self.buyins = list(setup.bot_stacks or [setup.chips] * 5)
         self.buyins.insert(hero, setup.chips)
-        self.hand = Hand(self.buyins, setup.small, setup.big, hero, setup.cards)
+        self.table_mode = setup.table_mode
+        seats = [seat for seat in SEATS if seat != SEATS[hero]]
+        styles = lineup(self.table_mode, setup.bot_personalities)
+        self.personalities = dict(zip(seats, styles, strict=True))
+        self.hand = Hand(self.buyins, setup.small, setup.big, hero, setup.cards,
+                         personalities=self.personalities)
         bots = iter(["Alex", "Maya", "Leo", "Sam", "Nina"])
         self.names = {seat: setup.name if i == hero else next(bots)
                       for i, seat in enumerate(SEATS)}
@@ -84,11 +94,18 @@ class Game:
     def review(self):
         if self.status != "ended":
             raise HTTPException(409, "End the game before reviewing it.")
-        return dict(names=self.names, hands=self.hands)
+        return dict(names=self.names, hands=self.hands, **self.public_lineup())
+
+    def public_lineup(self):
+        data = dict(table_mode=self.table_mode)
+        if self.table_mode != "hidden":
+            data["bot_personalities"] = self.personalities.copy()
+        return data
 
     def view(self):
         data = dict(id=self.id, number=self.number, revision=self.revision,
-                    status=self.status, names=self.names, state=self.hand.view())
+                    status=self.status, names=self.names, state=self.hand.view(),
+                    **self.public_lineup())
         if self.status == "ended":
             data["review"] = self.review()
         return data
@@ -115,7 +132,8 @@ class Game:
             if not hand.result:
                 raise ValueError("Finish this hand first.")
             stacks = [stack or buyin for stack, buyin in zip(hand.stacks, self.buyins)]
-            self.hand = Hand(stacks, hand.small, hand.big, hand.hero, button=(hand.button + 1) % 6)
+            self.hand = Hand(stacks, hand.small, hand.big, hand.hero,
+                             button=(hand.button + 1) % 6, personalities=self.personalities)
             self.record_deal()
         else:
             if move.action == "advance":
@@ -146,7 +164,7 @@ class Tables:
 
 @router.post("")
 async def start_table(setup: Setup, request: Request):
-    """Bot stacks follow ascending seat number, skipping the human."""
+    """Bot stacks and custom styles follow ascending seat number, skipping the human."""
     game = Game(setup)
     request.app.state.games.add(game)
     return game.view()

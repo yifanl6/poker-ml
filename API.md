@@ -45,6 +45,16 @@ Send `{}` for the default buy-in, random cards and random seat. For a custom fir
 
 The optional five bot stacks follow seat order, skipping the human. Each defaults to `chips`. Use positive whole chips up to one billion per starting stack or blind with the small blind below the big blind. Seats stay fixed while positions rotate.
 
+Set `table_mode` to `mixed` (default), `hidden`, `beginner`, `aggressive` or `custom`. Mixed and Hidden sample each bot independently and uniformly from all six styles with replacement. Beginner samples from tight-passive and calling station. Aggressive samples from both aggressive styles and maniac. Styles persist for the entire table.
+
+Custom requires five `bot_personalities` in the same order as `bot_stacks`. Valid values are `tight_aggressive`, `loose_aggressive`, `tight_passive`, `calling_station`, `maniac` and `balanced`. For other modes omit this field or send null.
+
+```json
+{"table_mode":"custom","seat":"p3","bot_personalities":["maniac","balanced","calling_station","tight_aggressive","loose_aggressive"]}
+```
+
+Table responses and saved reviews include `table_mode` and a seat-to-style map in `bot_personalities`. Hidden omits the map entirely.
+
 Use the returned `id` and latest `revision` for each step. For example, `{"revision":0,"action":"raise","to":21}` raises to 21 total on the current street. Only `bet` and `raise` accept `to`. Choose from `state.legal_actions` when `state.actor` is the human. Use `advance` for one bot action or the next board, and `next` after settlement. A stale revision returns 409. Fetch the latest state before proceeding.
 
 Each step increments the revision. Send `{"action":"pause","revision":1}` to freeze an active game at revision 1. A paused game accepts only `resume` or `end`. Ending an active or paused game is final. The response and subsequent table reads include a `review` with seat names and ordered hands. Each hand has a public event list and table frames. Frame zero includes both blinds, then frame *i* includes the first *i* subsequent actions or deals. Only a settled frame has a result. An unfinished hand stays at its last observed frame.

@@ -3,6 +3,7 @@ import { Moves } from "./Controls"
 import { CardPicker } from "./Table"
 import { History, Pause, Play, Plus, Square, Shuffle } from "lucide-react"
 import { PracticeHeader, PracticeTable, Insights } from "./PracticeTable"
+import { personalities, tableModes } from "./opponents"
 import "./practice.css"
 import { Modal } from "./Modal"
 import { Review, Blinds, HandLog } from "./Review"
@@ -14,6 +15,8 @@ const chairs = ["Lower left", "Upper left", "Top", "Upper right", "Lower right",
 function Setup({ start, busy, cancel, initial, ended }) {
   const [selected, setSelected] = useState(initial?.cards?.match(/../g) || [])
   const [custom, setCustom] = useState(!!initial?.bot_stacks)
+  const [mode, setMode] = useState(initial?.table_mode ?? "mixed")
+  const [styles, setStyles] = useState(initial?.bot_personalities ?? Array(5).fill("balanced"))
   const [chips, setChips] = useState(initial?.chips ?? 10000)
   const [small, setSmall] = useState(initial?.small ?? 50)
   const [big, setBig] = useState(initial?.big ?? 100)
@@ -24,6 +27,9 @@ function Setup({ start, busy, cancel, initial, ended }) {
   const names = ["Alex", "Maya", "Leo", "Sam", "Nina"]
   const others = seats.filter((s) => s !== hero)
   const preview = {
+    table_mode: mode,
+    bot_personalities:
+      mode === "custom" ? Object.fromEntries(others.map((s, i) => [s, styles[i]])) : null,
     names: Object.fromEntries(
       seats.map((s) => [s, s === hero ? name.trim() || "You" : names[others.indexOf(s)]]),
     ),
@@ -53,6 +59,8 @@ function Setup({ start, busy, cancel, initial, ended }) {
       big: +big,
       seat: data.get("seat") || null,
       cards: selected.join("") || null,
+      table_mode: mode,
+      bot_personalities: mode === "custom" ? styles : null,
       bot_stacks: custom ? data.getAll("bot").map((v) => Number(v || chips)) : null,
     })
   }
@@ -115,6 +123,52 @@ function Setup({ start, busy, cancel, initial, ended }) {
             </label>
           </div>
           {+small >= +big && <small role="alert">The big blind must exceed the small blind.</small>}
+          <div className="opponentSetup">
+            <label>
+              Table mode
+              <select
+                value={mode}
+                onChange={(e) => setMode(e.target.value)}
+                aria-describedby="modeDetails"
+              >
+                {Object.entries(tableModes).map(([key, [label]]) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <small id="modeDetails">
+              {tableModes[mode][1]} Styles stay fixed until you start a new table.
+            </small>
+            {mode === "custom" &&
+              names.map((bot, i) => (
+                <label className="botChoice" key={bot}>
+                  {bot}
+                  <select
+                    aria-label={bot + " personality"}
+                    value={styles[i]}
+                    onChange={(e) =>
+                      setStyles(styles.map((value, j) => (i === j ? e.target.value : value)))
+                    }
+                  >
+                    {Object.entries(personalities).map(([key, [label]]) => (
+                      <option key={key} value={key}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            <details>
+              <summary>How the six styles play</summary>
+              {Object.entries(personalities).map(([key, [label, description]]) => (
+                <p key={key}>
+                  <strong>{label}</strong> · {description}
+                </p>
+              ))}
+            </details>
+          </div>
           <label className="inline">
             <input type="checkbox" checked={custom} onChange={(e) => setCustom(e.target.checked)} />
             Set individual bot stacks
@@ -201,7 +255,7 @@ function LiveTable({ game, step, busy, change, end }) {
         ]
   return (
     <>
-      <PracticeHeader small={s.small} big={s.big} number={game.number}>
+      <PracticeHeader small={s.small} big={s.big} number={game.number} mode={game.table_mode}>
         <button className="secondary" disabled={busy} onClick={() => step(paused ? "resume" : "pause")}>
           {paused ? <Play /> : <Pause />}
           {paused ? "Resume" : "Pause"}

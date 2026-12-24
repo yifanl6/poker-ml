@@ -1,11 +1,12 @@
 """Synthetic practice hands only. No research recordings are accessed."""
 from random import Random
 from unittest import IsolatedAsyncioTestCase, TestCase
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import httpx
 from fastapi import FastAPI
 
+from src.bots import STYLES, choose_action, lineup
 from src.play import Hand, payouts
 from src.play_api import Game, Move, Setup, Tables, router
 from src.replay import SEATS
@@ -130,7 +131,7 @@ class PlayTests(TestCase):
         with patch("src.play.bot_move", return_value=("fold", None)) as bot:
             h.advance()
         self.assertEqual(bot.call_args.kwargs["cards"], h.holes[2])
-        self.assertEqual(set(bot.call_args.kwargs), {"cards", "board", "opponents", "pot", "rng", "options"})
+        self.assertEqual(set(bot.call_args.kwargs), {"cards", "board", "opponents", "pot", "rng", "options", "big", "personality"})
         self.assertFalse(any("cards" in p for p in h.view()["players"]))
 
     def test_busted_seats_rebuy_others_carry(self):
@@ -146,6 +147,69 @@ class PlayTests(TestCase):
         self.assertEqual((game.hand.button, game.hand.hero, game.number), (0, 2, 2))
 
 
+class PersonalityTests(TestCase):
+    def test_independent_equal_draws_with_replacement(self):
+        self.assertEqual(len(set(STYLES)), 6)
+        for mode in ("mixed", "hidden"):
+            for style in STYLES:
+                with patch("src.bots.choice", return_value=style) as draw:
+                    self.assertEqual(lineup(mode), (style,) * 5)
+                    self.assertEqual(draw.call_count, 5)
+                    for args in draw.call_args_list:
+                        self.assertEqual(args.args, (STYLES,))
+
+    def test_presets_and_custom_order_follow_bots_across_hands(self):
+        for mode, pool in [
+            ("beginner", {"calling_station", "tight_passive"}),
+            ("aggressive", {"tight_aggressive", "loose_aggressive", "maniac"}),
+        ]:
+            self.assertLessEqual(set(lineup(mode)), pool)
+        for hero in SEATS:
+            game = Game(Setup(seat=hero, table_mode="custom", bot_personalities=list(STYLES[:5])))
+            expected = dict(zip([s for s in SEATS if s != hero], STYLES[:5]))
+            self.assertEqual(game.view()["bot_personalities"], expected)
+            for _ in range(5):
+                game.hand.act("fold")
+            game.step(Move(action="next", revision=0))
+            self.assertEqual(game.hand.personalities, expected)
+            if game.hand.actor != game.hand.hero:
+                actor = SEATS[game.hand.actor]
+                with patch("src.play.bot_move", return_value=("fold", None)) as bot:
+                    game.step(Move(action="advance", revision=1))
+                    self.assertEqual(bot.call_args.kwargs["personality"], expected[actor])
+            game.step(Move(action="end", revision=game.revision))
+            self.assertEqual(game.review()["bot_personalities"], expected)
+
+    def test_blind_entry_adjustment_only_for_unraised_pots(self):
+        opts = dict(to_call=100, high=100, min_to=None)
+        rng = Mock()
+        rng.uniform.return_value = 0
+        args = (.26, 5, 150, opts, rng, "balanced")
+        self.assertEqual(choose_action(*args, unraised=True)[0], "call")
+        self.assertEqual(choose_action(*args, unraised=False)[0], "fold")
+
+    def test_styles_change_real_decisions_and_sizes(self):
+        # A fixed equity and random draw isolate the policy differences.
+        opts = dict(to_call=100, high=100, min_to=200, max_to=1000,
+                    legal_actions=["fold", "call", "raise"])
+
+        def act(style, equity, draw):
+            rng = Mock()
+            rng.uniform.return_value = 0
+            rng.random.return_value = draw
+            rng.choice.side_effect = lambda values: values[-1]
+            return choose_action(equity, 1, 300, opts, rng, style)
+
+        self.assertEqual(act("tight_aggressive", .25, .15)[0], "fold")
+        self.assertEqual(act("loose_aggressive", .25, .15), ("raise", 500))
+        self.assertEqual(act("tight_passive", .55, .08)[0], "call")
+        self.assertEqual(act("tight_aggressive", .55, .08)[0], "raise")
+        self.assertEqual(act("calling_station", .125, .30)[0], "call")
+        self.assertEqual(act("balanced", .125, .30)[0], "fold")
+        self.assertEqual(act("maniac", .25, .30), ("raise", 600))
+        self.assertEqual(act("balanced", .25, .30)[0], "call")
+
+
 class PlayAPITests(IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         app = FastAPI()
@@ -153,6 +217,30 @@ class PlayAPITests(IsolatedAsyncioTestCase):
         app.state.games = Tables()
         self.client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
         self.addAsyncCleanup(self.client.aclose)
+
+    async def test_hidden_lineup_never_leaves_the_server(self):
+        with patch("src.bots.choice", return_value="maniac"):
+            game = (await self.client.post("/v1/play", json={"table_mode":"hidden", "seat":"p3"})).json()
+        path = "/v1/play/" + game["id"]
+        for action in ("pause", "resume", "fold", "end"):
+            self.assertEqual(game["table_mode"], "hidden")
+            self.assertNotIn("bot_personalities", game)
+            self.assertEqual(game, (await self.client.get(path)).json())
+            game = (await self.client.post(path + "/step", json=dict(
+                action=action, revision=game["revision"]
+            ))).json()
+        self.assertNotIn("bot_personalities", game["review"])
+        self.assertNotIn("maniac", str(game))
+
+    async def test_reject_malformed_lineups(self):
+        for body in [
+            dict(table_mode="invalid"), dict(table_mode="custom"),
+            dict(table_mode="hidden", bot_personalities=["balanced"] * 5),
+            dict(table_mode="custom", bot_personalities=["balanced"] * 4),
+            dict(table_mode="custom", bot_personalities=["balanced"] * 6),
+            dict(table_mode="custom", bot_personalities=["unknown"] * 5),
+        ]:
+            self.assertEqual((await self.client.post("/v1/play", json=body)).status_code, 422)
 
     async def test_setup_validation_and_random_defaults(self):
         for body in [dict(name=" "), dict(chips=0), dict(chips=True), dict(chips=2.5),

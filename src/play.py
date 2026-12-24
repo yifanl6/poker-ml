@@ -5,6 +5,7 @@ from secrets import SystemRandom
 
 import eval7
 
+from src.bots import choose_action
 from src.replay import SEATS, STREETS
 from src.strength import DECK, hand_score, known_cards
 from src.table import POSITIONS
@@ -48,7 +49,7 @@ def payouts(committed, live, scores, button):
     return awards, pots
 
 
-def bot_move(*, cards, board, opponents, pot, options, rng):
+def bot_move(*, cards, board, opponents, pot, options, rng, big, personality="balanced"):
     """Sample a decision from the bot's own cards and public betting information."""
     available = [card for card in DECK if card not in cards and card not in board]
     count = 64
@@ -66,24 +67,15 @@ def bot_move(*, cards, board, opponents, pot, options, rng):
         else:
             share += 1 / tied
 
-    equity = share / count
-    call = options["to_call"]
-    odds = call / (pot + call)
-    if call and equity + rng.uniform(-0.09, 0.12) < odds:
-        return "fold", None
-    if options["min_to"] is not None:
-        edge = equity - 1 / (opponents + 1)
-        if rng.random() < min(0.78, 0.065 + 1.5 * max(0, edge)):
-            size = round((pot + call) * rng.choice((0.33, 0.50, 0.75, 1.0)))
-            target = max(options["min_to"], options["high"] + size)
-            return options["legal_actions"][-1], min(target, options["max_to"])
-    return ("call" if call else "check"), None
+    return choose_action(share / count, opponents, pot, options, rng, personality,
+                         unraised=not board and options["high"] == big)
 
 
 class Hand:
-    def __init__(self, stacks, small, big, hero, cards=None, *, button=5, rng=None):
+    def __init__(self, stacks, small, big, hero, cards=None, *, button=5, rng=None, personalities=None):
         if len(stacks) != 6 or min(stacks) < 1 or not 0 < small < big:
             raise ValueError("Use six positive stacks and a small blind below the big blind.")
+        self.personalities = personalities or {}
         self.start = list(stacks)
         self.stacks = list(stacks)
         self.small, self.big = small, big
@@ -187,14 +179,20 @@ class Hand:
         self.record(i, action, target if aggressive else opts["to_call"] or None)
         self.close_if_done()
 
+    def bot_decision(self):
+        """Only use the actor's cards and public commitments, including short stacks."""
+        i = self.actor
+        opts = self.options()
+        return bot_move(cards=self.holes[i], board=self.board, opponents=len(self.live) - 1,
+                        pot=self.pot, options=opts, rng=self.bot_rng, big=self.big,
+                        personality=self.personalities.get(SEATS[i], "balanced"))
+
     def advance(self):
         """One visible bot action or one street. Never act for the human."""
         if self.result or self.actor == self.hero:
             raise ValueError("Waiting for your decision or the next hand.")
         if self.actor is not None:
-            self.act(*bot_move(cards=self.holes[self.actor], board=self.board,
-                               opponents=len(self.live) - 1, pot=self.pot,
-                               options=self.options(), rng=self.bot_rng))
+            self.act(*self.bot_decision())
             return
         self.deck.pop()  # burn
         new_cards = [self.deck.pop() for _ in range(1 if self.board else 3)]

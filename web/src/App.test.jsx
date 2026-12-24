@@ -387,3 +387,53 @@ live("previews a chair and compares bot responses without making a wager", async
   click("End and review")
   await screen.findByText("Session review")
 })
+
+it("offers all five table modes and previews each custom personality by bot", () => {
+  window.history.replaceState(null, "", "/#play")
+  vi.stubGlobal("fetch", async () => ({ ok: true, json: async () => [] }))
+  render(<App />)
+  const mode = screen.getByLabelText("Table mode")
+  expect(mode.value).toBe("mixed")
+  expect(Array.from(mode.options, (o) => o.text)).toEqual([
+    "Mixed",
+    "Beginner",
+    "Aggressive",
+    "Hidden",
+    "Custom",
+  ])
+  fireEvent.change(mode, { target: { value: "custom" } })
+  expect(screen.getAllByLabelText(/ personality$/)).toHaveLength(5)
+  const alex = screen.getByLabelText("Alex personality")
+  expect(alex.options).toHaveLength(6)
+  fireEvent.change(alex, { target: { value: "maniac" } })
+  click("Take seat 1")
+  expect(document.querySelector(".spot2 .botStyle").textContent).toBe("Maniac")
+  fireEvent.change(mode, { target: { value: "hidden" } })
+  expect(screen.queryByLabelText("Alex personality")).toBeNull()
+  expect(screen.getAllByText("Hidden", { selector: ".botStyle" })).toHaveLength(5)
+})
+
+live("plays a custom lineup, shows it in review and starts a private Hidden table", async () => {
+  window.history.replaceState(null, "", "/#play")
+  render(<App />)
+  click("Take seat 3")
+  const enter = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
+  enter("Table mode", "custom")
+  enter("Alex personality", "maniac")
+  enter("Nina personality", "calling_station")
+  click("Deal hand")
+  await screen.findByText("Your action")
+  expect(document.querySelector(".spot1 .botStyle").textContent).toBe("Maniac")
+  expect(document.querySelector(".spot0 .botStyle").textContent).toBe("Calling station")
+  click("End game")
+  click("End and review")
+  await screen.findByText("Alex · Maniac")
+  expect(screen.getByText("Nina · Calling station")).toBeTruthy()
+  click("New table")
+  enter("Table mode", "hidden")
+  click("Deal hand")
+  await screen.findByText("Your action")
+  expect(screen.getAllByText("Hidden", { selector: ".botStyle" })).toHaveLength(5)
+  expect(screen.queryByText("Maniac")).toBeNull()
+  await screen.findByText(/Forecasts use public actions/)
+})
