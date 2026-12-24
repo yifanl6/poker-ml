@@ -77,7 +77,7 @@ function LibraryView({ saved, load, remove, unavailable }) {
   async function openReview(key) {
     try {
       setError("")
-      setReview(await request("/v1/reviews/" + key))
+      setReview({ id: key, recording: await request("/v1/reviews/" + key) })
     } catch (e) {
       setError(e.message)
     }
@@ -95,7 +95,7 @@ function LibraryView({ saved, load, remove, unavailable }) {
   if (review)
     return (
       <main className="playPage">
-        <Review review={review} exit={() => setReview(null)} />
+        <Review review={review.recording} reviewId={review.id} exit={() => setReview(null)} />
       </main>
     )
   return (
@@ -346,7 +346,7 @@ function App() {
   const last = describe(game.hand.actions)[game.cursor - 1]
   return (
     <>
-      <header>
+      <header className={page === "Play" ? "practiceNav" : undefined}>
         <div className="topbar">
           <button onClick={() => navigate("Replay")} className="wordmark">
             <svg width="37" height="37" viewBox="0 0 40 40" aria-hidden="true">
@@ -481,6 +481,10 @@ function App() {
           <p>
             A raise amount is the total you commit on this street. Bots use their own cards and public
             information. The table pauses for your decisions.
+          </p>
+          <p>
+            Select a wager in Action values to preview a bot response. Buttons below the table play the
+            move. The history icon switches between analysis and the action log.
           </p>
           <p>
             Stacks carry over. Busted seats rebuy their starting chips on the next deal. This practice

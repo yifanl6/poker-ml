@@ -18,7 +18,7 @@ from src.table import Prefix, Table, TableView
 from src.simulation_http import configure_errors, remote_analysis
 from src.telemetry import monitor
 from src.dashboard_data import ARTIFACT
-from src import library, play_api
+from src import library, play_api, simulation_api
 
 
 @asynccontextmanager
@@ -66,6 +66,7 @@ app = FastAPI(
 )
 app.include_router(library.router)
 app.include_router(play_api.router)
+app.include_router(simulation_api.router)
 configure_errors(app)
 monitor(app, "api")
 
@@ -101,7 +102,7 @@ async def health(request: Request):
         "simulation": "worker" if request.app.state.worker is not None else "local",
         "gru_models": {key: len(v) for key, v in models.items()},
         "device": "cpu",
-        "bundles": ["gru_v1", "ranges_v1", "response_v1", "sizing_v1"],
+        "bundles": ["gru_v1", "ranges_v1", "ranges_v2", "ranges_play_v1", "response_v1", "sizing_v1"],
     }
 
 

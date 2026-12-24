@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react"
+import { DecisionSimulation } from "./DecisionSimulation"
 import { Timeline } from "./Controls"
 import { Card, PokerTable } from "./Table"
 import { seats, pretty, request, fmt, suits } from "./hands"
@@ -131,7 +132,7 @@ function SaveReview({ gameId }) {
   )
 }
 
-export function Review({ review, gameId, exit }) {
+export function Review({ review, gameId, reviewId, exit }) {
   const { names, hands } = review
   const [index, setIndex] = useState(hands.length - 1)
   const [cursor, setCursor] = useState(hands.at(-1).frames.length - 1)
@@ -230,10 +231,20 @@ export function Review({ review, gameId, exit }) {
           </div>
           <Timeline {...{ cursor, length, markers, jump, playing, setPlaying, speed, setSpeed }} />
           <p className="reviewHint">
-            Decision buttons jump to your turn before you acted. Step forward to see your move.
+            Jump to your decision to simulate alternatives, or step forward to see your move.
           </p>
         </div>
-        <HandLog game={game} jump={jump} />
+        <div className="reviewDetails">
+          {!playing && decisions.includes(cursor) && (
+            <DecisionSimulation
+              key={index + "-" + cursor}
+              endpoint={gameId ? "/v1/play/" + gameId : "/v1/reviews/" + reviewId}
+              handNumber={index + 1}
+              cursor={cursor}
+            />
+          )}
+          <HandLog game={game} jump={jump} />
+        </div>
       </div>
     </>
   )

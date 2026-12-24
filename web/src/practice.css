@@ -1,0 +1,1076 @@
+/* Practice has its own compact shell. Keep the replay and review styles independent. */
+.practiceNav,
+main.practice {
+  --mint: #4cdea9;
+  --soft: #bdc9c7;
+  --lilac: #c2c0ff;
+  --line: #34403f;
+  --slate: #191e27;
+  color: #e1e4f1;
+}
+.practiceNav {
+  background: #0a1018;
+  border-color: var(--line);
+}
+.practiceNav .topbar,
+.practiceHead > div {
+  max-width: 1390px;
+  width: 90%;
+  margin: auto;
+}
+.practiceNav .wordmark {
+  font-size: 18px;
+  letter-spacing: -0.55px;
+  margin-right: 32px;
+}
+.practiceNav .wordmark svg {
+  width: 31px;
+  height: 31px;
+  background: #122d29;
+  border: 1px solid #245e50;
+  border-radius: 6px;
+  padding: 7px;
+}
+.practiceNav nav button {
+  font-size: 13px;
+  gap: 6px;
+  color: var(--soft);
+}
+.practiceNav nav button[aria-current],
+.practiceNav nav button:hover {
+  color: var(--mint);
+}
+.practiceNav nav button svg,
+.practiceHead button svg,
+.logSwitch svg,
+.practice .playSetup button svg {
+  width: 14px;
+  height: 14px;
+}
+.practiceNav nav button[aria-current]:after {
+  height: 2px;
+  left: -10px;
+  right: -10px;
+}
+.practiceNav .system,
+.practiceNav .help {
+  background: #1a2029;
+  border: 1px solid var(--line);
+  color: var(--soft);
+  border-radius: 24px;
+}
+.practiceNav .system {
+  padding: 4px 9px;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.practiceNav .help {
+  margin-left: 12px;
+  padding: 6px;
+}
+.practiceNav .help svg {
+  width: 15px;
+  height: 15px;
+}
+.practice .spark,
+.practiceNav .spark {
+  box-shadow: none;
+}
+main.practice {
+  width: 100%;
+  max-width: none;
+  background: #0e131d;
+  min-height: calc(100svh - 55px);
+  padding: 0;
+}
+.practiceHead {
+  background: #141922;
+  border-bottom: 1px solid var(--line);
+}
+.practiceHead > div {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 58px;
+  padding: 10px 0;
+  flex-wrap: wrap;
+}
+.practiceHead h1 {
+  font-size: 21px;
+  letter-spacing: -0.55px;
+}
+.practiceHead .tools {
+  gap: 7px;
+}
+.practiceHead .tools button,
+.practice .playSetup button.secondary {
+  height: 34px;
+  border-radius: 6px;
+  font-size: 12px;
+  padding: 0 12px;
+  gap: 6px;
+}
+.practiceHead button.secondary,
+.practice .playSetup button.secondary {
+  background: #242b36;
+  border-color: var(--line);
+}
+.gameType,
+.streetBar {
+  color: var(--soft);
+  font: 500 11.5px var(--mono);
+}
+.practiceGrid {
+  width: 87%;
+  max-width: 1340px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(326px, 28vw, 412px);
+  min-height: calc(100svh - 114px);
+  gap: clamp(16px, 1.65vw, 28px);
+  padding: 16px 0;
+}
+.liveSpace {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  container-type: inline-size;
+  min-width: 0;
+}
+.streetBar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
+  white-space: nowrap;
+}
+.streetBar > span:first-child {
+  text-transform: uppercase;
+  background: #16362f;
+  border: 1px solid #20634f;
+  color: var(--mint);
+  padding: 3px 8px;
+  border-radius: 4px;
+  font:
+    700 11.5px "DM Sans Variable",
+    sans-serif;
+  letter-spacing: 0.2px;
+}
+.latest {
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.logSwitch {
+  padding: 6px;
+  border-radius: 5px;
+  color: var(--soft);
+}
+.logSwitch[aria-pressed="true"],
+.logSwitch:hover {
+  color: var(--mint);
+  background: #1c3434;
+}
+.arena {
+  display: grid;
+  place-items: center;
+  padding: 88px 0 42px;
+}
+.oval {
+  width: 82%;
+  height: clamp(315px, 51cqw, 468px);
+  position: relative;
+  border-radius: 999px;
+  background: #1b2430;
+  border: 1px solid #354441;
+  box-shadow: 0 14px 30px #04090e30;
+}
+.cloth,
+.cloth:after {
+  position: absolute;
+  inset: clamp(10px, 1.75cqw, 18px);
+  border-radius: inherit;
+  border: 1px solid #1d5847;
+}
+.cloth {
+  background: radial-gradient(ellipse at center, #134633, #0b3328 78%);
+  box-shadow: inset 0 0 34px #001f1944;
+}
+.cloth:after {
+  content: "";
+  border-color: #17503f;
+}
+.community {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  --cardw: clamp(34px, 6.7cqw, 65px);
+  --cardh: calc(var(--cardw) * 1.42);
+}
+.sharedCards {
+  display: flex;
+  gap: clamp(4px, 1cqw, 10px);
+}
+.potCount,
+.feltBrand,
+.committed {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+.potCount,
+.committed {
+  border-radius: 50px;
+  padding: 4px 10px;
+  background: #0b111a;
+  color: var(--soft);
+  font: 500 11.5px var(--mono);
+  gap: 6px;
+  border: 1px solid #32473f;
+}
+.potCount {
+  bottom: calc(100% + 12px);
+}
+.potCount svg {
+  width: 17px;
+  height: 17px;
+}
+.potCount svg + svg {
+  margin-left: -13px;
+}
+.potCount b {
+  color: var(--lilac);
+}
+.feltBrand {
+  top: calc(100% + 13px);
+  color: #328166;
+  font-size: 9px;
+  letter-spacing: 3px;
+  font-weight: 700;
+}
+.streetSlot {
+  width: var(--cardw);
+  height: var(--cardh);
+  background: #071f1e99;
+  border: 1px dashed #2c7058;
+  border-radius: 5px;
+  display: grid;
+  place-items: center;
+  font: 500 11px var(--mono);
+  color: #99c3b4;
+}
+.oval .card {
+  border-radius: 5px;
+  color: #101626;
+  background: #fafbff;
+  box-shadow: 0 2px 3px #04171055;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  padding: calc(var(--cardw) * 0.12);
+}
+.oval .card.red {
+  color: #e3202a;
+}
+.oval .card b {
+  font-size: calc(var(--cardw) * 0.29);
+  text-align: left;
+}
+.oval .card span {
+  text-align: center;
+}
+.sharedCards .card:not(:has(~ .card)) {
+  outline: 1.5px solid var(--mint);
+}
+.chair {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: clamp(121px, 21.5cqw, 182px);
+}
+.oval .spot3,
+.oval .spot0 {
+  left: 50%;
+}
+.oval .spot3 {
+  top: 4%;
+}
+.oval .spot0 {
+  top: 98%;
+}
+.oval .spot1,
+.oval .spot2 {
+  left: 9%;
+}
+.oval .spot4,
+.oval .spot5 {
+  left: 91%;
+}
+.oval .spot2,
+.oval .spot4 {
+  top: 20%;
+}
+.oval .spot1,
+.oval .spot5 {
+  top: 84%;
+}
+.nameplate {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  width: 100%;
+  padding: 6px 10px;
+  border: 1px solid #3b4946;
+  border-radius: 10px;
+  text-align: left;
+  background: #1b212d;
+  box-shadow: 0 4px 8px #030e1326;
+}
+button.nameplate:hover {
+  border-color: var(--mint);
+  background: #192d30;
+}
+.nameplate .avatar {
+  height: auto;
+  aspect-ratio: 1;
+  width: clamp(28px, 4.2cqw, 39px);
+  box-shadow: 0 0 0 1px #e1fffe38;
+}
+.chairData {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+  flex: 1;
+}
+.chairData > span {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  line-height: 1.22;
+}
+.chairData b {
+  font-size: clamp(11.5px, 1.65cqw, 14px);
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.chairData em {
+  margin-left: 5px;
+  border-radius: 4px;
+  color: #c7d2d0;
+  background: #303741;
+  font:
+    700 10px "DM Sans Variable",
+    sans-serif;
+  padding: 0 4px;
+}
+.chairData em.BB,
+.chairData em.SB {
+  color: var(--lilac);
+  background: #343754;
+}
+.chairData > span + span {
+  font: 500 clamp(10px, 1.45cqw, 12px) var(--mono);
+  color: var(--soft);
+}
+.chairStatus {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chairStatus:before {
+  content: " · ";
+  white-space: pre;
+}
+.chairStatus.foldLabel {
+  position: static;
+  transform: none;
+  color: inherit;
+  font: inherit;
+  text-shadow: none;
+  letter-spacing: inherit;
+}
+.chair.out .nameplate {
+  background: #0a1018;
+  color: var(--soft);
+}
+.chair.out .avatar {
+  filter: grayscale(1) brightness(0.65);
+}
+.chair.onTurn .nameplate,
+.previewGrid .chair.hero .nameplate {
+  border-color: var(--mint);
+  box-shadow:
+    0 0 0 0.5px var(--mint),
+    0 0 20px #35d6a21c;
+}
+.chair.hero em {
+  background: #15473f;
+  color: var(--mint);
+}
+.chair.hero .avatar {
+  box-shadow: 0 0 0 1px var(--mint);
+}
+.chair.hero .chairData > span + span {
+  color: var(--lilac);
+}
+.dealer {
+  position: absolute;
+  left: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 22px;
+  height: 22px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #171936;
+  background: var(--lilac);
+}
+.spot4 .dealer,
+.spot5 .dealer {
+  left: auto;
+  right: calc(100% + 8px);
+}
+.pocket {
+  position: absolute;
+  bottom: calc(100% + 5px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  --cardw: clamp(26px, 4cqw, 36px);
+  --cardh: calc(var(--cardw) * 1.43);
+}
+.pocket > *:first-child {
+  transform: rotate(-7deg);
+  margin-right: -3px;
+}
+.pocket > *:last-child {
+  transform: rotate(7deg);
+}
+.pocket i {
+  width: var(--cardw);
+  height: var(--cardh);
+  border: 1px solid #475052;
+  border-radius: 4px;
+  background: repeating-linear-gradient(45deg, #363b53 0 2px, #181e2b 2px 6px);
+  box-shadow: inset 0 0 0 2px #1e2430;
+}
+.committed {
+  padding: 2px 5px;
+  gap: 4px;
+  font-size: 10px;
+  background: #071f1dc9;
+  top: calc(100% + 5px);
+}
+.spot0 .committed {
+  top: 50%;
+  left: auto;
+  right: calc(100% + 8px);
+  transform: translateY(-50%);
+}
+.spot1 .committed,
+.spot5 .committed {
+  top: 50%;
+  left: calc(100% + 6px);
+  transform: translateY(-50%);
+}
+.spot5 .committed {
+  left: auto;
+  right: calc(100% + 6px);
+}
+.oval .spot1:has(.committed) .dealer,
+.oval .spot5:has(.committed) .dealer {
+  top: 0;
+}
+.liveSpace .moveRow,
+.seatHint {
+  background: none;
+  border-radius: 0;
+  border-top: 1px solid var(--line);
+  padding: 12px 0 2px;
+  min-height: 58px;
+  font-size: 13px;
+}
+.seatHint {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--soft);
+}
+.liveSpace .acting strong {
+  font-size: 13px;
+}
+.liveSpace .acting small {
+  font-size: 11.5px;
+  color: var(--soft);
+}
+.liveSpace .moveBtns {
+  gap: 7px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.liveSpace .moveBtns button {
+  min-width: 0;
+  height: 35px;
+  border-radius: 6px;
+  font-size: 12px;
+  padding: 0 13px;
+}
+.liveSpace .moveBtns .fold {
+  background: #48171e;
+  border-color: #874149;
+  color: #ffadb1;
+}
+.liveSpace .moveBtns .quickSize {
+  background: #292f43;
+  color: var(--lilac);
+  border-color: #62658d;
+}
+.liveSpace .moveBtns button:hover {
+  filter: brightness(1.17);
+}
+.playInsights,
+.practiceGrid .playSetup,
+.liveLog {
+  background: var(--slate);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 12.5px;
+}
+.playInsights {
+  --pad: clamp(14px, 1.28vw, 21px);
+}
+.playInsights section,
+.assumptions {
+  padding: var(--pad);
+}
+.playInsights section + section,
+.mySeat {
+  border-top: 1px solid var(--line);
+}
+.playInsights h3,
+.practiceGrid h3 {
+  font-size: 14px;
+  letter-spacing: -0.15px;
+}
+.playInsights small,
+.playInsights p {
+  font-size: 11.5px;
+  color: var(--soft);
+}
+.playInsights p {
+  margin-top: 8px;
+}
+.modelTag {
+  padding: 2px 7px;
+  font: 500 10.5px var(--mono);
+  color: var(--lilac);
+  border-radius: 4px;
+  border: 1px solid #545977;
+  background: #303447;
+}
+.equityPair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 14px;
+}
+.equityPair b {
+  display: block;
+  color: var(--lilac);
+  font: 600 clamp(24px, 2vw, 32px) var(--mono);
+  margin-bottom: 4px;
+}
+.equityPair > div + div {
+  border-left: 1px solid var(--line);
+  padding-left: var(--pad);
+}
+.equityPair > div + div b {
+  color: var(--mint);
+}
+.playValues {
+  margin: 10px -7px -4px;
+}
+.playValues > * {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  justify-content: flex-start;
+  min-height: 35px;
+  padding: 6px 7px;
+  font-weight: 500;
+  border-bottom: 1px solid #293037;
+}
+.playValues > *:last-child {
+  border-bottom: none;
+}
+.playValues button:hover {
+  background: #242e3b;
+}
+.playValues button[aria-pressed="true"] {
+  box-shadow: inset 2px 0 var(--lilac);
+}
+.playValues b {
+  margin-left: auto;
+  font: 500 11.5px var(--mono);
+  color: var(--soft);
+}
+.playValues button b {
+  color: var(--lilac);
+}
+.playValues .topEV {
+  border-radius: 5px;
+  background: #203b38;
+  font-weight: 700;
+}
+.playValues .topEV,
+.playValues .topEV b {
+  color: var(--mint);
+}
+.playValues em {
+  border-radius: 3px;
+  border: 1px solid #367961;
+  background: #215046;
+  padding: 1px 5px;
+  font:
+    700 10px "DM Sans Variable",
+    sans-serif;
+}
+.forecast {
+  display: grid;
+  grid-template-columns: 48px 1fr 44px;
+  gap: 9px;
+  margin-top: 10px;
+  align-items: center;
+  font-size: 12px;
+}
+.forecast span:last-child {
+  text-align: right;
+  font: 500 11px var(--mono);
+}
+.forecast div {
+  background: #313642;
+}
+.forecast div,
+.forecast i {
+  height: 7px;
+  border-radius: 6px;
+}
+.forecast i {
+  display: block;
+  background: var(--mint);
+}
+.forecast + .forecast i {
+  background: var(--lilac);
+}
+.forecast:last-child i {
+  background: #8d9b94;
+}
+.assumptions {
+  margin-top: auto;
+  padding-top: 0;
+}
+.mySeat .inline {
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.mySeat .card {
+  --cardw: 22px;
+  --cardh: 31px;
+  box-shadow: none;
+}
+.practiceGrid .playBlinds {
+  font-size: 11px;
+  gap: 5px 12px;
+  color: var(--soft);
+  margin: 10px 0 0;
+}
+.liveLog .playBlinds {
+  padding: 16px;
+  margin-top: auto;
+  border-top: 1px solid var(--line);
+}
+.liveLog .playLog {
+  background: none;
+  border: 0;
+  padding: 18px;
+  font-size: 13px;
+}
+.practiceGrid .playSetup {
+  padding: clamp(14px, 1.5vw, 24px);
+  gap: 15px;
+  align-self: start;
+}
+.practice .setupGrid label {
+  font-weight: 600;
+  color: var(--soft);
+  font-size: 12px;
+  min-width: 0;
+}
+.practice .setupGrid label:has(select) {
+  grid-column: 1/-1;
+}
+.practice .setupGrid input,
+.practice .setupGrid select {
+  color: #edf0f7;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 9px;
+  border-radius: 6px;
+}
+.practice .playSetup .inline {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 16px;
+}
+.practice .playSetup input[type="checkbox"] {
+  margin: 0;
+  accent-color: var(--mint);
+}
+.practice .playSetup .deck {
+  gap: 6px 2px;
+}
+.practice .playSetup .deck button {
+  border: 0;
+  min-width: 0;
+}
+.practice .playSetup .deck .mini {
+  width: 100%;
+  height: 39px;
+  font-size: 16px;
+  box-shadow: none;
+  border-radius: 3px;
+  gap: 1px;
+}
+.practice .playSetup .deck button[aria-pressed="true"] {
+  outline: 2px solid var(--mint);
+}
+.practice .playSetup p {
+  color: var(--soft);
+  font-size: 12px;
+}
+@media (min-width: 681px) {
+  .practiceNav .topbar {
+    height: 54px;
+  }
+}
+@media (max-width: 1130px) {
+  .practiceGrid {
+    width: 94%;
+    grid-template-columns: minmax(0, 1fr) 314px;
+  }
+  .practiceNav .topbar,
+  .practiceHead > div {
+    width: 95%;
+  }
+  .practiceNav .wordmark {
+    margin-right: 22px;
+  }
+  .practiceNav nav {
+    gap: 20px;
+  }
+  .practice .playSetup .deck .mini {
+    font-size: 14px;
+  }
+}
+@container (max-width:650px) {
+  .nameplate {
+    gap: 5px;
+    padding: 6px;
+  }
+  .chairData em {
+    font-size: 9px;
+  }
+  .liveSpace .moveBtns button {
+    padding: 0 9px;
+    gap: 4px;
+  }
+  .liveSpace .moveBtns {
+    gap: 5px;
+  }
+  .liveSpace .acting {
+    gap: 7px;
+  }
+}
+@media (max-width: 920px) {
+  .practiceGrid {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    padding-bottom: 20px;
+  }
+  .practiceGrid .playSetup {
+    width: 100%;
+    max-width: none;
+  }
+  .practiceHead > div {
+    gap: 8px;
+  }
+  .practiceHead h1 {
+    font-size: 18px;
+  }
+  .practiceHead .tools button {
+    padding: 0 9px;
+  }
+  .practice .playSetup .deck {
+    gap: 7px 4px;
+  }
+  .practice .playSetup .deck .mini {
+    height: 46px;
+    font-size: 18px;
+  }
+  .practiceNav nav {
+    gap: 13px;
+  }
+  .practiceNav .system {
+    font-size: 0;
+    gap: 0;
+    padding: 5px;
+  }
+  .practiceNav .wordmark {
+    margin-right: 18px;
+  }
+  .practiceNav nav button {
+    font-size: 12px;
+    gap: 4px;
+  }
+}
+@media (max-width: 680px) {
+  .practiceNav .system {
+    font-size: 11px;
+    gap: 6px;
+  }
+  .practiceNav nav {
+    gap: 8px;
+    justify-content: space-between;
+  }
+  .practiceNav nav button[aria-current]:after {
+    left: 0;
+    right: 0;
+  }
+  .practiceHead .tools {
+    justify-content: flex-end;
+  }
+  .practiceHead:has(.tools button:nth-child(3)) .tools {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .practiceHead .tools button {
+    padding: 0 8px;
+    height: 32px;
+    font-size: 11.5px;
+    gap: 4px;
+  }
+  .practiceGrid {
+    padding-top: 9px;
+  }
+  .gameType {
+    font-size: 10px;
+  }
+  .practice .playSetup .deck .mini {
+    height: 39px;
+    font-size: 15px;
+  }
+}
+@container (max-width:555px) {
+  .liveSpace .moveRow {
+    flex-wrap: wrap;
+    gap: 9px;
+    padding: 10px 0;
+  }
+  .liveSpace .acting {
+    width: 100%;
+  }
+  .liveSpace .acting > div {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .liveSpace .moveBtns {
+    width: 100%;
+  }
+  .liveSpace .moveBtns button {
+    flex: 1;
+    padding: 0 6px;
+    height: 38px;
+  }
+  .liveSpace .moveBtns button svg {
+    display: none;
+  }
+  .streetBar {
+    font-size: 10px;
+    gap: 6px;
+  }
+  .streetBar > span:first-child {
+    font-size: 10px;
+    padding: 3px 5px;
+  }
+  .arena {
+    padding: 70px 0 34px;
+  }
+  .oval {
+    width: 91%;
+    height: 346px;
+  }
+  .oval .spot2,
+  .oval .spot4 {
+    top: 20%;
+  }
+  .oval .spot1,
+  .oval .spot5 {
+    top: 82%;
+  }
+  .oval .spot1,
+  .oval .spot2 {
+    left: 13%;
+  }
+  .oval .spot4,
+  .oval .spot5 {
+    left: 87%;
+  }
+  .chair {
+    width: clamp(95px, 30cqw, 120px);
+  }
+  .chair .nameplate {
+    padding: 5px;
+    gap: 4px;
+  }
+  .chair .avatar {
+    width: 22px;
+  }
+  .chairData b {
+    font-size: 11px;
+  }
+  .chairData em {
+    font-size: 9px;
+    padding: 1px 3px;
+    margin-left: 3px;
+  }
+  .chairData > span + span {
+    font-size: 9px;
+  }
+  .chair .pocket {
+    --cardw: 23px;
+  }
+  .chair .dealer {
+    height: 17px;
+    width: 17px;
+    font-size: 9px;
+  }
+  .community {
+    --cardw: clamp(33px, 10cqw, 44px);
+  }
+  .potCount {
+    bottom: calc(100% + 8px);
+    font-size: 11px;
+    padding: 2px 7px;
+  }
+  .feltBrand {
+    top: calc(100% + 7px);
+    font-size: 7px;
+  }
+  .spot0 .committed {
+    top: calc(100% + 4px);
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+  }
+  .committed {
+    font-size: 9px;
+  }
+  .seatHint {
+    font-size: 11px;
+    min-height: 42px;
+  }
+}
+@container (max-width:405px) {
+  .chair .avatar {
+    display: none;
+  }
+  .chairData > span + span {
+    font-size: 10px;
+  }
+  .nameplate .chairData > span {
+    justify-content: center;
+  }
+  .oval .spot3 {
+    top: 2%;
+  }
+  .oval .spot0 {
+    top: 100%;
+  }
+  .chair .committed {
+    top: calc(100% + 4px);
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+  }
+  .chair.spot0 .committed {
+    top: 50%;
+    right: calc(100% + 4px);
+    left: auto;
+    transform: translateY(-50%);
+  }
+  .liveSpace .moveBtns button {
+    font-size: 11px;
+    padding: 0 5px;
+  }
+  .liveSpace .moveBtns {
+    flex-wrap: wrap;
+  }
+  .liveSpace .moveBtns button {
+    height: 40px;
+  }
+  .liveSpace .sizeBox {
+    right: 0;
+    max-width: 100%;
+  }
+}
+
+@media (max-height: 810px) and (min-width: 921px) {
+  .playInsights {
+    --pad: 12px;
+  }
+  .playValues > * {
+    min-height: 30px;
+  }
+  .playInsights p {
+    margin-top: 5px;
+  }
+  .forecast {
+    margin-top: 6px;
+  }
+  .arena {
+    padding: 78px 0 36px;
+  }
+  .oval {
+    height: clamp(315px, 48cqw, 52vh);
+  }
+  .equityPair {
+    margin-top: 8px;
+  }
+  .practice .playSetup {
+    gap: 11px;
+  }
+  .practiceGrid {
+    padding: 10px 0;
+  }
+}
+@media (max-width: 370px) {
+  .practiceNav nav button svg {
+    display: none;
+  }
+  .practiceHead .tools button svg {
+    display: none;
+  }
+}

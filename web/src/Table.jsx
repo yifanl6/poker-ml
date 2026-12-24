@@ -73,7 +73,7 @@ function Stack() {
     </svg>
   )
 }
-function Portrait({ id }) {
+export function Portrait({ id }) {
   const bg = ["#d87e95", "#758cc2", "#b29fe7", "#67afda", "#ddb379", "#54d9b0"][id]
   const skin = ["#e2a271", "#b5754d", "#dfa776", "#f2bb87", "#efc298", "#dda072"][id]
   const hair = ["#652e28", "#34262b", "#383852", "#212637", "#e0ac58", "#212c3c"][id]

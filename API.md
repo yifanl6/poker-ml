@@ -26,7 +26,10 @@ Open the [interactive API documentation](http://127.0.0.1:8000/docs) to try the 
 | `POST /v1/analyze` | Predictions, range summaries, current lead, showdown share and action values when hero is next postflop |
 | `POST /v1/play` | Start a practice table with one human and five bots |
 | `GET /v1/play/{game_id}` | Resume the current public state and your cards |
+| `GET /v1/play/{game_id}/insights?revision=0` | Live equity, action values and next bot responses for the current human turn |
 | `POST /v1/play/{game_id}/step` | Move, advance, pause, resume, end or start the next hand |
+| `POST /v1/play/{game_id}/simulate` | Compare actions at an ended practice decision |
+| `POST /v1/reviews/{review_id}/simulate` | Run the same calculation on a PostgreSQL review |
 | `POST /v1/play/{game_id}/save` | Save the ended session in PostgreSQL and return its review ID |
 | `GET /v1/reviews` | List saved practice reviews, newest first |
 | `GET /v1/reviews/{review_id}` | Read the complete saved recording |
@@ -50,9 +53,50 @@ Saving an ended game uses the server recording and is idempotent. Repeated saves
 
 Treat the table ID as private. Use a single API process. It retains the 128 most recently accessed tables in memory. Restarts and eviction expire them with a 404. Opponents' cards are visible only for live seats at a contested showdown.
 
+### Live Play insights
+
+Use the revision from the current table. The server returns 409 for stale revisions, paused or ended tables and turns where the human cannot act. This read-only request uses the recorded public prefix, the human's cards and the betting rules. It has no access to private bot cards or the deck. The response echoes the revision. Discard the result after a move.
+
+The server samples 2,048 compatible deals from the Play bot model or enumerates small spaces exactly. `equity` splits ties. `current_ahead` excludes ties and is null preflop. `pot_ratio` gives eligible chips already in the pot per chip to call, or null for a free check.
+
+Each row in `values` includes `action`, a street total `to` for wagers, and estimated net `ev_bb`. Quick wagers add 50% or 75% of the pot after calling, rounded to whole chips and clipped to legal limits. For each wager, `reply` gives the next responding seat and the probability of each response in `fold`, `call` and `raise_to`. The response classifier uses each simulated holding and the proposed price. EV treats raises as calls, ignores intervening responses when estimating each bot's likelihood of continuing, and assumes no later betting. After checking or calling, all live opponents match the price up to their stacks.
+
+### Practice decision simulations
+
+Choose the frame immediately before a recorded human action. The hand number starts at 1 and the cursor starts at 0 after both blinds. For example, if you started in seat 3, you can analyze the first preflop decision with this request after ending the game.
+
+```json
+{"hand_number":1,"cursor":0,"range_mode":"bots","call_probability":0.5,"trials":4096,"seed":42}
+```
+
+Both simulation routes accept the same fields. Active and paused sessions return 409. Missing records return 404. Bot actions, unplayed decisions, invalid sizes and incompatible ranges return 422. The engine uses the public frame, your own cards and your selected action. It never conditions on subsequent events, revealed opponent hands or the actual runout.
+
+- `range_mode` defaults to `"uniform"` for API clients. The Play review panel requests `"bots"` for the model trained on simulated Play hands. Use `"trained"` to explore how the same actions would look under the professional V2 model. Both models start uniform and use each live opponent's earlier actions. See [range validation](RANGE_MODEL.md).
+- `ranges` optionally assigns positive relative weights to unordered holdings for live opponents, such as `{"p2":{"AsKd":3,"QdQh":1}}`. Manual entries override the chosen model seat by seat. Known cards and collisions are excluded, then compatible deals are renormalized.
+- `wager_totals` adds up to eight legal total street commitments. The default set includes passive actions, the minimum, half pot, pot, all-in and your exact move, respecting raise limits. Pot fractions apply after matching the current price.
+- `call_probability` defaults to 1. Each opponent facing a new wager independently calls with this probability or folds. The probability is independent of cards and size. All-in opponents stay in. After passive moves, everyone matches outstanding bets up to their stack. No later bets or raises are modeled.
+- `trials` ranges from 256 to 20,000 and defaults to 4,096. The seed defaults to 42. The engine enumerates small spaces with up to 50,000 combinations before collision filtering. Larger spaces use shared Monte Carlo deals. Both methods average possible sets of callers exactly.
+
+The response echoes `range_mode`. Each seat in `opponent_ranges` reports its `source` (`uniform`, `manual`, `ranges_play_v1` or `ranges_v2`), the number of supported `combinations` and up to five `top_classes` with probability mass summed across suits. Uniform seats have an empty class summary. These probabilities precede collision filtering between opponents. `weighted_seats` lists seats using manual or learned probabilities.
+
+The response gives `win`, `tie`, `loss` and tie-adjusted `equity` against all live opponents at showdown. `current_ahead` counts strict leads on the visible board and is null preflop. `pot_odds` is the call cost divided by the eligible pot immediately after calling, before further contributions. It is null when checking is free.
+
+Each row of `values` reports the new chips committed, expected net chip change from this decision, EV in big blinds and the difference from the highest tested EV. Folding has zero incremental value. Side pots use the same eligibility and odd-chip order as Play. `best_index` is the zero-based index of the highest estimated value under these assumptions. `played` identifies the actual decision. `gap_mc_se_chips` is the paired sampling standard error for the difference using the same deals. Sampling errors omit uncertainty from selecting a maximum and from assumptions about ranges and behavior.
+
+For a synthetic decision in Python, pass a public Play frame directly.
+
+```python
+from src.play import Hand
+from src.simulation import Settings, simulate_decision
+
+hand = Hand([500, 300, 450, 800, 120, 500], 3, 7, hero=2, cards="AhKs")
+report = simulate_decision(hand.view(), Settings(call_probability=0.5, wager_totals=[21]))
+print(report["equity"], report["values"])
+```
+
 ### Separate simulation worker
 
-The [infrastructure lab](ops/README.md) sets `SIMULATION_URL=http://worker:8000` on the API. Only `POST /v1/analyze` crosses that boundary. With this variable unset the API performs analysis in process. The private worker uses `src.worker:app` and exposes analysis, health and metrics. It has no database credentials. Each replica handles one CPU job at a time.
+The [infrastructure lab](ops/README.md) sets `SIMULATION_URL=http://worker:8000` on the API. Only `POST /v1/analyze` crosses that boundary. Practice decision simulations run in the API thread pool. With this variable unset the API performs analysis in process. The private worker uses `src.worker:app` and exposes analysis, health and metrics. It has no database credentials. Each replica handles one CPU job at a time.
 
 The API reports `simulation` as `worker` or `local`. Its health endpoint checks the API process itself, so a worker outage leaves replay and prediction available. Use the lab's smoke check to verify the whole path. Analysis returns 503 for an unavailable worker, 504 for a timeout and 502 for an invalid or failed upstream response. Invalid public actions still return 422. Setting `REQUIRE_DATABASE=1` makes API startup fail if PostgreSQL cannot initialize so the container manager can retry.
 

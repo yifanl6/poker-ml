@@ -88,7 +88,7 @@ export function Timeline({ cursor, length, markers, jump, playing, setPlaying, s
     </section>
   )
 }
-export function Moves({ game, state: s, append, deal, reset, onMove }) {
+export function Moves({ game, state: s, append, deal, reset, onMove, quick = [] }) {
   const [open, setOpen] = useState(false)
   const [confirmFold, setConfirmFold] = useState(false)
   const [amount, setAmount] = useState(s.min_to)
@@ -151,6 +151,12 @@ export function Moves({ game, state: s, append, deal, reset, onMove }) {
         <button className="primary" onClick={() => send(price ? "call" : "check")}>
           {price ? "Call " + fmt(price) : "Check"}
         </button>
+        {wager &&
+          quick.map((to) => (
+            <button className="raise quickSize" key={to} onClick={() => send(wager, to)}>
+              {pretty(wager)} {fmt(to)}
+            </button>
+          ))}
         {wager && (
           <button className="raise" aria-expanded={open} onClick={() => setOpen(!open)}>
             {pretty(wager)} <ChevronDown size={16} />

@@ -24,6 +24,10 @@ The local launcher starts PostgreSQL on a private socket, stores its cluster und
 
 In **Play**, choose your name, starting chips and blinds. Set individual bot stacks if you want different buy-ins. Leave your seat and cards random or select either for the first hand. Seat 1 starts in the small blind, seat 2 in the big blind and seat 6 on the button. Enter amounts in whole chips. A raise is the total for the current street. Fold is available on your turn. If checking is free, you can confirm the fold or check instead.
 
+Choose a seat directly on the preview or use **Starting seat**. During your turn, **Hero equity** shows your estimated showdown share and, from the flop onward, your chance of being strictly ahead. Select a wager in **Action values** to preview the next bot's response. The buttons below the table play your move immediately. Choose **Bet** or **Raise** with the arrow for a custom amount. The history icon switches between analysis and the action log.
+
+The live panel uses practice bot ranges. It compares legal actions and half-pot and three-quarter-pot wagers, capped to legal totals. The highest displayed estimate is marked **Best EV**. This assumes each opponent responds independently given their simulated cards, treats raises as calls, and checks down the remaining streets. Use the estimates for practice. The session review lets you try your own call assumptions.
+
 Five bots act automatically. They estimate equity against random holdings from their own cards and the public board, then vary their decisions and sizes. They use a practice policy independent of the research models. The server handles dealing, legal actions, uncalled chips, side pots and payouts.
 
 **Next hand** keeps your seat, rotates the button and deals fresh cards. Stacks carry over and busted seats rebuy at their original amounts. **New table** opens setup again. Refreshing the same tab resumes the current table while the local API process holds it in memory. **Pause** freezes the game, including bot actions and board deals, until you choose **Resume**.
@@ -31,6 +35,16 @@ Five bots act automatically. They estimate equity against random holdings from t
 **End game** asks for confirmation and opens a read-only session review. Select a hand, use the timeline or jump to your previous or next decision. Decision shortcuts stop immediately before the move. Step forward to see the action. The review shows cards as they were revealed. Ending mid-hand keeps the partial hand for review without dealing more cards or awarding its pot. Net chips and big blinds sum the changes across completed hands, excluding rebuys.
 
 Choose **Save review** before leaving the session to keep a copy in PostgreSQL. Reopen it from **Saved hands** even after restarting the server. Without PostgreSQL you can still review the ended game in the current tab while it stays in memory.
+
+## Simulate a Play decision
+
+After **End and review**, use **Previous decision** or **Next decision** to stop just before a move you made. Select the assumed call rate and click **Simulate decision**. This also works on practice reviews opened from **Saved hands**. Changing the rate lets you compare scenarios with the same card draws.
+
+The panel shows current lead after the flop, showdown odds, equity, the price of a call and estimated net chips for each tested action. It highlights your move and includes its exact bet size. Equity assumes every live hand reaches showdown and shares ties. Action values also account for side pots, odd chips, folds and uncalled chips.
+
+Play reviews use a [range model trained on practice bots](RANGE_MODEL.md). Every legal two-card combination starts equally likely. Each bot's earlier actions update its range. Your cards and the visible board remove impossible combinations, and the simulation excludes collisions across seats.
+
+Treat action values as a sensitivity exercise. After your bet or raise, each opponent who can respond calls independently at the chosen rate, regardless of cards or size. After your check or call, everyone checks or matches the outstanding price up to their stack. There are no further bets. A large raise can look especially profitable under these assumptions. The [simulation API](API.md#practice-decision-simulations) supports weighted ranges and custom wager totals.
 
 ## Explore a hand
 
@@ -47,7 +61,7 @@ With the local application running, use a second terminal for the frontend and t
 ```sh
 npm run dev --prefix web
 npm run test:live --prefix web
-.venv/bin/python -m unittest tests.test_api tests.test_library tests.test_play
+.venv/bin/python -m unittest tests.test_api tests.test_library tests.test_play tests.test_simulation tests.test_range_v2
 ```
 
 The Vite dev server proxies API requests to port 8000. The live React tests run in jsdom against the local backend and remove the test hands they create. The database integration test uses an isolated temporary cluster. Rebuild the production frontend after changes. If you build for the first time after starting the backend, restart it to mount the frontend.

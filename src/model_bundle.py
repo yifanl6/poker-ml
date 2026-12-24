@@ -5,7 +5,14 @@ import json
 from pathlib import Path
 
 DIRECTORY = Path(__file__).resolve().parents[1] / "artifacts"
-FILES = ("gru_v1.zip", "ranges_v1.json.gz", "response_v1.json.gz", "sizing_v1.json.gz")
+FILES = (
+    "gru_v1.zip",
+    "ranges_v1.json.gz",
+    "ranges_v2.json.gz",
+    "ranges_play_v1.json.gz",
+    "response_v1.json.gz",
+    "sizing_v1.json.gz",
+)
 
 
 def manifest(directory=DIRECTORY):

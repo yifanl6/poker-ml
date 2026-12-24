@@ -1923,3 +1923,28 @@ dialog::backdrop {
     padding-inline: 8px;
   }
 }
+.reviewDetails, .simulation {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.simulation {
+  padding: 18px;
+  gap: 10px;
+}
+.simulation table {
+  border-collapse: collapse;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.simulation td, .simulation th {
+  padding: 7px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.simulation td:last-child, .simulation th:last-child {
+  text-align: right;
+}
+.simulation .played {
+  color: var(--mint);
+  background: #183d38;
+}

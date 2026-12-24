@@ -14,10 +14,8 @@ def clockwise(after):
     return [(after + offset) % 6 for offset in range(1, 7)]
 
 
-def payouts(committed, live, scores, button):
-    """Split each contribution layer independently. Odd chips go left of the button."""
-    awards = [0] * 6
-    pots = []
+def pot_layers(committed, live, button):
+    """Return eligible seats in odd-chip order, layer amount and refund flag."""
     layers = []
     previous = 0
     order = clockwise(button)
@@ -32,7 +30,14 @@ def payouts(committed, live, scores, button):
             amount += layers.pop()[1]
         layers.append((eligible, amount, refund))
 
-    for eligible, amount, refund in layers:
+    return layers
+
+
+def payouts(committed, live, scores, button):
+    """Split each contribution layer independently. Odd chips go left of the button."""
+    awards = [0] * 6
+    pots = []
+    for eligible, amount, refund in pot_layers(committed, live, button):
         best = max(scores[i] for i in eligible)
         winners = [i for i in eligible if scores[i] == best]
         share, extra = divmod(amount, len(winners))

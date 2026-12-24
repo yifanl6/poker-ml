@@ -1,0 +1,56 @@
+# Six-seat opponent ranges
+
+Play reviews use a model trained on practice bots. The [simulation API](API.md#practice-decision-simulations) also offers uniform probabilities and a model trained on professional play. The existing Replay benchmark still uses V1.
+
+## How a range changes
+
+Each live opponent starts with equal weights over all two-card combinations. For each earlier action by that opponent, the model estimates how likely the action was for each candidate pair in that public situation. The engine multiplies the weights by those likelihoods, removes cards visible to the hero and normalizes. A player yet to act stays uniform. The simulation draws compatible sets of hands across seats.
+
+Five regularized logistic regressions cover an unraised preflop pot, the big blind's option, a preflop raise, an unopened postflop round and a postflop wager. Features include position relative to the button, price to call, pot and commitments in big blinds, remaining players, initiative, starting hand class, current hand rank percentile and straight and flush draws. A subset of card features interacts with the public context. The professional model groups opening bets into up to half pot, above half through full pot and above pot. Bots sample a size after choosing to bet, so the bot model pools opening bet sizes.
+
+Only the board and action history available at each decision enter that update. The hero's move under review, later cards and showdown reveals are excluded. Cards in folded hands remain unknown. The model estimates each seat separately and does not learn individual player identities or a joint strategy. The call rate for a hypothetical new wager remains a user assumption.
+
+## Professional play
+
+The comparison uses the original five recording-family folds on 57 development families, 8,146 hands and 74,575 decisions. The ten reserved families were excluded. At each decision, scores are averaged across eligible opponents before averaging over decisions. Positive loss reductions favor V2. Intervals use 5,000 paired bootstrap resamples of recording families with fixed out-of-fold predictions. These are internal development results.
+
+| Measure | V1 | V2 |
+| --- | ---: | ---: |
+| Exact holding log loss | 6.51739 | 6.47428 |
+| Exact holding log loss after the opponent acted | 5.97385 | 5.90352 |
+| Multiclass Brier score | 0.997704 | 0.997555 |
+| Multiway postflop 50% coverage | 59.63% | 51.08% |
+| Multiway postflop 90% coverage | 95.15% | 91.52% |
+| Heads-up postflop 50% coverage | 49.39% | 49.56% |
+| Heads-up postflop 90% coverage | 90.34% | 91.09% |
+
+Exact holding log loss measures the negative natural logarithm of the probability assigned to the actual pair. V2 reduced this loss in all five folds. The pooled reduction was **0.04311** with a 95% interval of **[0.03925, 0.04701]**. Coverage measures how often the actual pair falls in the highest-probability set containing the specified mass, with fractional credit for boundary ties. Closer to nominal is better. Heads-up 90% coverage moved further from its target.
+
+On 21,551 heads-up postflop decisions, summing range mass over hands strictly behind the hero reduced binary log loss from 0.48125 to 0.47938. The 95% interval for the reduction was **[−0.00017, 0.00395]**. The Brier reduction was 0.00072 with interval [−0.00003, 0.00151]. Both include zero. Better estimates of exact holdings have yet to establish a reliable improvement in predicting the current leader.
+
+A separate check reconstructed 500 decision prefixes in Play. For the 783 recorded opponent holdings, probability differences from the offline forecasts were below 1e−12.
+
+## Practice bots
+
+The bot model trained on 4,000 simulated hands. A separate random seed produced 1,000 evaluation hands, of which 998 reached a hero decision. The hero seat rotated and used the bot policy as a proxy. Half the hands used 100 BB stacks and the rest sampled each stack from 20 to 200 BB. The 2,288 decisions contained 4,573 opponent observations.
+
+| Range assumption | Exact holding log loss | Reduction with bot model, 95% interval |
+| --- | ---: | ---: |
+| Uniform | 7.02070 | 0.24924 [0.19529, 0.30435] |
+| Professional V2 | 7.43710 | 0.66564 [0.55708, 0.77606] |
+| Play bots | 6.77146 | Reference |
+
+The paired bootstrap resampled whole simulated hands 5,000 times. These results apply to the current bot policy in self-play. Human betting patterns and custom stacks can produce different situations. Reassess the model whenever the bot policy changes.
+
+## Reproduce
+
+Use the existing development-only multiway tables, V1 fold models and V1 out-of-fold scores. Run from the repository root.
+
+```sh
+.venv/bin/python -m src.range_v2_cv
+.venv/bin/python -m src.range_v2_audit
+.venv/bin/python -m src.range_play_study
+.venv/bin/python -m unittest tests.test_range_v2 tests.test_simulation
+```
+
+Generated weights and CSV reports go to `data/processed/ranges_v2/`. The bot study compares against the shipped `artifacts/ranges_v2.json.gz`. Verify the regenerated professional weights match that file when reproducing the comparison. The app loads both that file and `artifacts/ranges_play_v1.json.gz`. Training does not overwrite serving artifacts.

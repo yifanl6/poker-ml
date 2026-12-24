@@ -66,7 +66,11 @@ class LibraryTests(IsolatedAsyncioTestCase):
             ) as client:
                 game = (await client.post("/v1/play", json=dict(seat="p3", name="Review test"))).json()
                 path = "/v1/play/" + game["id"]
-                end = await client.post(path + "/step", json=dict(action="end", revision=0))
+                await client.post(path + "/step", json=dict(action="call", revision=0))
+                end = await client.post(path + "/step", json=dict(action="end", revision=1))
+                params = dict(hand_number=1, cursor=0, trials=256, seed=33)
+                expected = await client.post(path + "/simulate", json=params)
+                self.assertEqual(expected.status_code, 200)
                 saved = (await client.post(path + "/save")).json()
                 self.assertEqual((await client.post(path + "/save")).json(), saved)
                 app.state.games.games.clear()
@@ -77,6 +81,8 @@ class LibraryTests(IsolatedAsyncioTestCase):
                 recording = await client.get(key)
                 self.assertNotIn(game["id"], recording.text)
                 self.assertEqual(recording.json(), end.json()["review"])
+                actual = await client.post(key + "/simulate", json=params)
+                self.assertEqual(actual.json(), expected.json())
                 self.assertEqual((await client.get("/v1/hands")).json(), [])
                 self.assertEqual((await client.delete(key)).status_code, 204)
                 self.assertEqual((await client.get(key)).status_code, 404)

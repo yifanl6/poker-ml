@@ -1,9 +1,12 @@
 import React, { useEffect, useRef, useState } from "react"
 import { Moves } from "./Controls"
-import { CardPicker, PokerTable } from "./Table"
+import { CardPicker } from "./Table"
+import { History, Pause, Play, Plus, Square, Shuffle } from "lucide-react"
+import { PracticeHeader, PracticeTable, Insights } from "./PracticeTable"
+import "./practice.css"
 import { Modal } from "./Modal"
 import { Review, Blinds, HandLog } from "./Review"
-import { seats, positions, pretty, request } from "./hands"
+import { seats, positions, pretty, request, fmt } from "./hands"
 
 const storageKey = "riverlens.play"
 const chairs = ["Lower left", "Upper left", "Top", "Upper right", "Lower right", "Bottom"]
@@ -15,6 +18,27 @@ function Setup({ start, busy, cancel, initial, ended }) {
   const [small, setSmall] = useState(initial?.small ?? 50)
   const [big, setBig] = useState(initial?.big ?? 100)
   const [name, setName] = useState(initial?.name ?? "You")
+  const [seat, setSeat] = useState(initial?.seat || "")
+  const [bots, setBots] = useState(initial?.bot_stacks ?? ["", "", "", "", ""])
+  const hero = seat || "p6"
+  const names = ["Alex", "Maya", "Leo", "Sam", "Nina"]
+  const others = seats.filter((s) => s !== hero)
+  const preview = {
+    names: Object.fromEntries(
+      seats.map((s) => [s, s === hero ? name.trim() || "You" : names[others.indexOf(s)]]),
+    ),
+    state: {
+      hero,
+      hero_cards: selected,
+      board: [],
+      pot: 0,
+      players: seats.map((s, i) => ({
+        seat: s,
+        position: positions[i],
+        stack: custom && s !== hero ? Number(bots[others.indexOf(s)] || chips) : +chips,
+      })),
+    },
+  }
   const limits = { type: "number", min: 1, max: 1000000000, step: 1 }
   const valid = name.trim() && +small > 0 && +small < +big && selected.length !== 1
 
@@ -34,86 +58,107 @@ function Setup({ start, busy, cancel, initial, ended }) {
   }
 
   return (
-    <form className="panel playSetup" onSubmit={submit}>
-      <div className="setupGrid">
-        <label>
-          Your name
-          <input required maxLength={24} value={name} onChange={(e) => setName(e.target.value)} />
-        </label>
-        <label>
-          Starting chips
-          <input {...limits} required value={chips} onChange={(e) => setChips(e.target.value)} />
-        </label>
-        <label>
-          Small blind
-          <input {...limits} required value={small} onChange={(e) => setSmall(e.target.value)} />
-        </label>
-        <label>
-          Big blind
-          <input {...limits} required value={big} onChange={(e) => setBig(e.target.value)} />
-        </label>
-        <label>
-          Starting seat
-          <select name="seat" defaultValue={initial?.seat || ""}>
-            <option value="">Random seat</option>
-            {seats.map((seat, i) => (
-              <option key={seat} value={seat}>
-                {i + 1} · {chairs[i]} · {positions[i]}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      {+small >= +big && <small role="alert">The big blind must exceed the small blind.</small>}
-      <label className="inline">
-        <input type="checkbox" checked={custom} onChange={(e) => setCustom(e.target.checked)} />
-        Set individual bot stacks
-      </label>
-      {custom && (
-        <div className="setupGrid">
-          {["Alex", "Maya", "Leo", "Sam", "Nina"].map((bot, i) => (
-            <label key={bot}>
-              {bot}
-              <input
-                {...limits}
-                name="bot"
-                placeholder={String(chips)}
-                defaultValue={initial?.bot_stacks?.[i]}
-              />
-            </label>
-          ))}
-        </div>
-      )}
-      <div className="spread">
-        <strong>Your first hand</strong>
-        <button
-          type="button"
-          className="secondary"
-          disabled={!selected.length}
-          onClick={() => setSelected([])}
-        >
-          Random cards
-        </button>
-      </div>
-      <small>
-        {!selected.length
-          ? "Leave empty for a random deal or choose two cards."
-          : selected.length === 1
-            ? "Choose one more card."
-            : "Selected " + selected.join(" · ")}
-      </small>
-      <CardPicker selected={selected} setSelected={setSelected} />
-      <div className="spread">
-        <button className="primary" disabled={!valid || busy}>
-          Deal hand
-        </button>
+    <>
+      <PracticeHeader small={small} big={big}>
         {cancel && (
           <button type="button" className="secondary" disabled={busy} onClick={cancel}>
             {ended ? "Back to review" : "Resume table"}
           </button>
         )}
+        <button type="submit" form="practiceForm" className="primary" disabled={!valid || busy}>
+          <Plus />
+          Deal hand
+        </button>
+      </PracticeHeader>
+      <div className="practiceGrid previewGrid">
+        <div className="liveSpace">
+          <div className="streetBar">
+            <span>Table preview</span> You and five bots
+          </div>
+          <PracticeTable game={preview} choose={setSeat} />
+          <div className="seatHint">
+            <span className="spark" />
+            {seat
+              ? "Seat " + seat.slice(1) + " selected · " + positions[seats.indexOf(seat)]
+              : "Random seat · Your position will be drawn on deal"}
+          </div>
+        </div>
+        <form id="practiceForm" className="panel playSetup" onSubmit={submit}>
+          <h3>Table settings</h3>
+          <div className="setupGrid">
+            <label>
+              Your name
+              <input required maxLength={24} value={name} onChange={(e) => setName(e.target.value)} />
+            </label>
+            <label>
+              Starting chips
+              <input {...limits} required value={chips} onChange={(e) => setChips(e.target.value)} />
+            </label>
+            <label>
+              Small blind
+              <input {...limits} required value={small} onChange={(e) => setSmall(e.target.value)} />
+            </label>
+            <label>
+              Big blind
+              <input {...limits} required value={big} onChange={(e) => setBig(e.target.value)} />
+            </label>
+            <label>
+              Starting seat
+              <select name="seat" value={seat} onChange={(e) => setSeat(e.target.value)}>
+                <option value="">Random seat</option>
+                {seats.map((seat, i) => (
+                  <option key={seat} value={seat}>
+                    {i + 1} · {chairs[i]} · {positions[i]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          {+small >= +big && <small role="alert">The big blind must exceed the small blind.</small>}
+          <label className="inline">
+            <input type="checkbox" checked={custom} onChange={(e) => setCustom(e.target.checked)} />
+            Set individual bot stacks
+          </label>
+          {custom && (
+            <div className="setupGrid">
+              {names.map((bot, i) => (
+                <label key={bot}>
+                  {bot}
+                  <input
+                    {...limits}
+                    name="bot"
+                    placeholder={String(chips)}
+                    value={bots[i]}
+                    onChange={(e) => setBots(bots.map((b, j) => (i === j ? e.target.value : b)))}
+                  />
+                </label>
+              ))}
+            </div>
+          )}
+          <div className="spread">
+            <strong>Your first hand</strong>
+            <button
+              type="button"
+              className="secondary"
+              disabled={!selected.length}
+              onClick={() => setSelected([])}
+            >
+              <Shuffle />
+              Random cards
+            </button>
+          </div>
+          <small>
+            {!selected.length
+              ? "Leave empty for a random deal or choose two cards."
+              : selected.length === 1
+                ? "Choose one more card."
+                : "Selected " + selected.join(" · ")}
+          </small>
+          <CardPicker selected={selected} setSelected={setSelected} />
+          <p>Select any seat on the table to sit there, or keep the starting seat random.</p>
+        </form>
       </div>
-    </form>
+    </>
   )
 }
 
@@ -121,69 +166,128 @@ function LiveTable({ game, step, busy, change, end }) {
   const s = game.state
   const busted = s.players.filter((p) => !p.stack)
   const paused = game.status === "paused"
+  const turn = !paused && s.actor === s.hero && !s.result
+  const [log, setLog] = useState(false)
+  const [insights, setInsights] = useState(null)
+  const [attempt, retry] = useState(0)
+  const report = insights?.revision === game.revision ? insights : null
+  useEffect(() => {
+    if (!turn) return
+    const controller = new AbortController()
+    request(
+      "/v1/play/" + game.id + "/insights?revision=" + game.revision,
+      undefined,
+      "GET",
+      controller.signal,
+    )
+      .then((data) => {
+        if (!controller.signal.aborted) setInsights(data)
+      })
+      .catch((e) => {
+        if (!controller.signal.aborted) setInsights({ revision: game.revision, error: e.message })
+      })
+    return () => controller.abort()
+  }, [game.id, game.revision, turn, attempt])
+  const recent = s.events.at(-1)
+  const quick =
+    s.min_to == null
+      ? []
+      : [
+          ...new Set(
+            [0.5, 0.75].map((f) =>
+              Math.max(s.min_to, Math.min(s.max_to, s.high + Math.round(f * (s.pot + s.to_call)))),
+            ),
+          ),
+        ]
   return (
     <>
-      <div className="heading">
-        <h1>Hand #{game.number}</h1>
-        <div className="tools">
-          <button
-            className="secondary"
-            disabled={busy}
-            onClick={() => step(paused ? "resume" : "pause")}
-          >
-            {paused ? "Resume" : "Pause"}
-          </button>
-          <button className="fold" disabled={busy} onClick={end}>
-            End game
-          </button>
-          <button className="secondary" disabled={busy} onClick={change}>
-            New table
-          </button>
-        </div>
-      </div>
-      <Blinds game={game} />
-      <div className="workspace">
-        <div className="left">
-          <div className="playingArea panel">
-            <div className="tableTop">
-              <span className="pill">{pretty(s.street)}</span>
-            </div>
-            <PokerTable game={game} state={s} />
-            {paused ? (
-              <div className="moveRow" role="status">
-                <strong>Game paused</strong>
-                <span>
-                  {s.result
-                    ? "Between hands"
-                    : s.actor
-                      ? game.names[s.actor] + " to act"
-                      : "Before the next street"}
-                </span>
-              </div>
-            ) : s.result ? (
-              <div className="moveRow">
-                <strong>
-                  {busted.length
-                    ? busted.map((p) => game.names[p.seat]).join(", ") +
-                      " will rebuy at starting stacks."
-                    : "Stacks carry over"}
-                </strong>
-                <button disabled={busy} className="primary" onClick={() => step("next")}>
-                  {busted.length ? "Rebuy & next hand" : "Next hand"}
-                </button>
-              </div>
-            ) : s.actor === s.hero ? (
-              <div inert={busy}>
-                <Moves key={game.revision} state={s} game={game} onMove={step} />
-              </div>
-            ) : (
-              <div className="moveRow" role="status">
-                {s.actor ? game.names[s.actor] + " to act…" : "Dealing…"}
-              </div>
+      <PracticeHeader small={s.small} big={s.big} number={game.number}>
+        <button className="secondary" disabled={busy} onClick={() => step(paused ? "resume" : "pause")}>
+          {paused ? <Play /> : <Pause />}
+          {paused ? "Resume" : "Pause"}
+        </button>
+        <button className="secondary" disabled={busy} onClick={end}>
+          <Square />
+          End game
+        </button>
+        <button className="primary" disabled={busy} onClick={change}>
+          <Plus />
+          New table
+        </button>
+      </PracticeHeader>
+      <div className="practiceGrid">
+        <div className="liveSpace">
+          <div className="streetBar">
+            <span>
+              {pretty(s.street)} · {s.players.filter((p) => !p.folded).length} active
+            </span>
+            {turn && !!report?.pot_ratio && <span>Pot odds {report.pot_ratio.toFixed(1)} : 1</span>}
+            <span className="latest">
+              {recent.seat && game.names[recent.seat] + " · "}
+              {pretty(recent.action)} {recent.amount ? fmt(recent.amount) : ""}
+            </span>
+            {turn && (
+              <button
+                className="logSwitch"
+                aria-pressed={log}
+                onClick={() => setLog(!log)}
+                aria-label={log ? "Show analysis" : "Show action log"}
+                title={log ? "Show analysis" : "Show action log"}
+              >
+                <History />
+              </button>
             )}
           </div>
+          <PracticeTable game={game} />
+          {paused ? (
+            <div className="moveRow" role="status">
+              <strong>Game paused</strong>
+              <span>
+                {s.result
+                  ? "Between hands"
+                  : s.actor
+                    ? game.names[s.actor] + " to act"
+                    : "Before the next street"}
+              </span>
+            </div>
+          ) : s.result ? (
+            <div className="moveRow">
+              <strong>
+                {busted.length
+                  ? busted.map((p) => game.names[p.seat]).join(", ") + " will rebuy at starting stacks."
+                  : "Stacks carry over"}
+              </strong>
+              <button disabled={busy} className="primary" onClick={() => step("next")}>
+                <Plus />
+                {busted.length ? "Rebuy & next hand" : "Next hand"}
+              </button>
+            </div>
+          ) : turn ? (
+            <div inert={busy}>
+              <Moves key={game.revision} game={game} state={s} onMove={step} quick={quick} />
+            </div>
+          ) : (
+            <div className="moveRow" role="status">
+              {s.actor ? game.names[s.actor] + " to act…" : "Dealing…"}
+            </div>
+          )}
         </div>
-        <HandLog game={game} />
+        {turn && !log ? (
+          <Insights
+            key={game.revision}
+            game={game}
+            report={report}
+            retry={() => {
+              setInsights(null)
+              retry(attempt + 1)
+            }}
+          />
+        ) : (
+          <div className="liveLog">
+            <HandLog game={game} />
+            <Blinds game={game} />
+          </div>
+        )}
       </div>
     </>
   )
@@ -256,7 +360,7 @@ export function PlayPage() {
       </main>
     )
   return (
-    <main className="playPage">
+    <main className={game?.status === "ended" && !editing ? "playPage" : "playPage practice"}>
       {error && (
         <div className="error" role="alert">
           {error}
@@ -274,10 +378,6 @@ export function PlayPage() {
       )}
       {!game || editing ? (
         <>
-          <div className="heading">
-            <h1>Play</h1>
-            <span>6 seats · You and five bots</span>
-          </div>
           <Setup
             initial={initial}
             ended={game?.status === "ended"}

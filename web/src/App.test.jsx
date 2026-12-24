@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from "react"
 import { it, expect, afterEach, beforeEach, vi } from "vitest"
-import { render, fireEvent, screen, cleanup, within, waitFor } from "@testing-library/react"
+import { configure, render, fireEvent, screen, cleanup, within, waitFor } from "@testing-library/react"
 import App from "./App"
 import { Moves } from "./Controls"
 import { examples, describe } from "./hands"
@@ -11,6 +11,8 @@ const realFetch = globalThis.fetch
 const button = (name) => screen.getByRole("button", { name })
 const click = (name) => fireEvent.click(button(name))
 const live = process.env.TEST_LIVE === "1" ? it : it.skip
+// Live queries wait for an actual localhost round trip and React rendering.
+if (process.env.TEST_LIVE === "1") configure({ asyncUtilTimeout: 4000 })
 const ids = []
 const reviewIds = []
 beforeEach(() => {
@@ -238,6 +240,13 @@ live("pauses bot turns across reload, cancels then ends, saves and revisits the 
   click("Previous decision")
   expect(screen.getByText("Your decision · 100 to call")).toBeTruthy()
   expect(screen.queryByText("Call 100")).toBeNull()
+  click("Simulate decision")
+  await screen.findByText("Call · You")
+  expect(screen.getByText("Pot odds before extra calls")).toBeTruthy()
+  fireEvent.change(screen.getByLabelText("Call rate vs your bet or raise"), { target: { value: "0.5" } })
+  expect(screen.queryByText("Call · You")).toBeNull()
+  click("Simulate decision")
+  await screen.findByText("Call · You")
   click("Save review")
   await screen.findByText("Saved to Saved hands")
   click("New table")
@@ -247,6 +256,11 @@ live("pauses bot turns across reload, cancels then ends, saves and revisits the 
   await screen.findByText("Session review")
   expect(screen.getByText("Call 100")).toBeTruthy()
   expect(screen.queryByText("Save review")).toBeNull()
+  click("Previous decision")
+  click("Simulate decision")
+  await screen.findByText("Call · You")
+  click("Next action")
+  expect(screen.queryByText("Call · You")).toBeNull()
   click("Back to saved hands")
   click("Delete review " + name)
   click("Delete review")
@@ -290,4 +304,31 @@ live("folds in one click facing a bet and continues the session", async () => {
   await screen.findByText(/Hand complete/, {}, { timeout: 10000 })
   expect(screen.getByText(/You 0 chips/)).toBeTruthy()
   expect(button(/next hand/i)).toBeTruthy()
+})
+
+live("previews a chair and compares bot responses without making a wager", async () => {
+  window.history.replaceState(null, "", "/#play")
+  render(<App />)
+  click("Take seat 3")
+  expect(screen.getByLabelText("Starting seat").value).toBe("p3")
+  click("As")
+  click("Ad")
+  click("Deal hand")
+  await screen.findByText("Hero equity", {}, { timeout: 5000 })
+  expect(screen.getByText("Pot odds 1.5 : 1")).toBeTruthy()
+  expect(screen.getByText("Leo facing your raise to 225")).toBeTruthy()
+  click("Preview response to Raise 288")
+  expect(screen.getByText("Leo facing your raise to 288")).toBeTruthy()
+  expect(button("Call 100")).toBeTruthy()
+  click("Show action log")
+  expect(screen.getByText("Action log")).toBeTruthy()
+  click("Show analysis")
+  click("Raise 225")
+  await screen.findByText("Leo to act…")
+  expect(screen.queryByText("Hero equity")).toBeNull()
+  click("Pause")
+  await screen.findByText("Game paused")
+  click("End game")
+  click("End and review")
+  await screen.findByText("Session review")
 })
