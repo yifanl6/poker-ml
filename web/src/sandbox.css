@@ -1,117 +1,128 @@
-.sandbox {
-  --pad: clamp(16px, 2.1vw, 30px);
-  max-width: 1200px;
+.sandbox .streetBar {
+  flex-wrap: wrap;
+  padding-inline: 4px;
 }
-.sandbox .heading p {
-  margin-top: 6px;
+.sandbox .streetBar button {
+  font:
+    600 12px "DM Sans Variable",
+    sans-serif;
+  gap: 4px;
 }
-.sandbox .secondary {
-  padding: 0 12px;
-  font-size: 13px;
+.sandbox .board button {
+  gap: clamp(4px, 0.78cqw, 8px);
 }
-.labGrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(350px, 1fr);
-  align-items: start;
-  gap: 20px;
-}
-.labEditor {
-  overflow: hidden;
-}
-.labBoard {
-  background: radial-gradient(ellipse at bottom, #124939, #0b2a29);
-  padding: var(--pad);
-  color: #eefef9;
-}
-.labBoard .spread > button {
-  color: #bcdfd6;
-  font-size: 13px;
-}
-.labBoard p {
-  text-align: center;
-  color: #a1c9bf;
-  margin-top: 18px;
-}
-.labStreets {
-  --cardw: clamp(42px, 5vw, 68px);
-  --cardh: calc(var(--cardw) * 1.4);
-  display: flex;
-  justify-content: center;
-  gap: clamp(10px, 1.6vw, 25px);
-  margin: 24px 0 8px;
-}
-.labStreets button {
-  flex-direction: column;
-  gap: 12px;
-  color: #b6d8cf;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 1.4px;
-}
-.labStreets button > div {
-  display: flex;
-  gap: 6px;
-}
-.labStreets .empty {
-  color: #98cfbf;
-}
-.labStreets button:hover:not(:disabled) .card {
+.sandbox .board button:hover:not(:disabled) .card {
   outline: 2px solid var(--mint);
 }
-.labHands {
-  padding: var(--pad);
+.sandbox .board .empty {
+  color: #cef8eb;
+  font: 500 clamp(9px, 1.3cqw, 13px) var(--mono);
+  text-transform: uppercase;
 }
-.labHands > .spread {
-  margin-bottom: 10px;
+.sandbox .stage {
+  --cardw: clamp(28px, 5cqw, 46px);
 }
-.labHands > button {
-  margin-top: 18px;
+.sandbox .badge {
+  min-width: 0;
+  gap: 3px;
+  padding: 6px 8px;
 }
-.labHand {
-  display: grid;
-  grid-template-columns: minmax(90px, 1fr) minmax(130px, 1.3fr) auto 34px;
-  align-items: center;
-  min-height: 74px;
-  gap: 8px;
-  border-bottom: 1px solid var(--line);
+.sandbox .seat.hero .badge {
+  border-color: var(--mint);
 }
-.labHand button {
-  font-size: 13px;
-  color: var(--muted);
+.sandbox .labPlayer {
+  font-size: 12px;
+  line-height: 1.25;
+}
+.sandbox .labPlayer .avatar {
+  width: clamp(26px, 4cqw, 36px);
+  height: auto;
+}
+.sandbox .labPlayer small {
+  display: block;
+  font-weight: 500;
+  margin-top: 4px;
 }
 .labPair {
-  justify-content: flex-start;
-  min-height: 56px;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px 0 3px;
 }
-.labPair span:not(.card) {
-  pointer-events: none;
+.labPair .mini {
+  --cardw: 24px;
+  --cardh: 31px;
 }
-.labPair > span:not(.card) {
+.labEdit {
   display: grid;
-  place-items: center;
-  width: 33px;
-  height: 46px;
-  border: 1px dashed #7589aa;
-  background: #1b2637;
+}
+.labEdit button {
+  width: 25px;
+  height: 26px;
+  color: var(--soft);
+}
+.labEdit svg,
+.sandbox .streetBar svg {
+  width: 15px;
+  height: 15px;
+}
+.sandbox .turnLabel {
+  background: #101920e6;
+  padding: 3px 7px;
   border-radius: 4px;
-  font: 18px var(--mono);
+  font: 11px var(--mono);
 }
-.labPair:hover > span {
-  outline: 2px solid var(--mint);
+.sandbox .labHint {
+  font-size: 12px;
+  color: var(--soft);
 }
-.labHand .icon {
-  grid-column: 4;
+.sandbox .liveSpace .labHint {
+  padding: 0 4px 12px;
 }
-.labSource {
-  padding: 0 var(--pad) var(--pad);
+.labWager {
+  flex-wrap: wrap;
+  padding-inline: 4px;
+}
+.labWager label {
+  display: grid;
+  gap: 6px;
+  flex: 1 1 100px;
+  font-size: 12px;
+}
+.labWager input {
+  min-width: 0;
+  width: 100%;
+  font: 14px var(--mono);
+  height: 36px;
+}
+.labSizes {
+  display: flex;
+  gap: 5px;
+  align-self: end;
+}
+.sandbox .secondary {
+  font-size: 12px;
+  height: 34px;
+  padding: 0 10px;
+}
+.labPrice {
+  display: grid;
+  gap: 10px;
+}
+.labPrice strong {
+  font: 13px var(--mono);
+  color: var(--mint);
+}
+.labPrice b {
+  font: 13px var(--mono);
 }
 .labResults {
+  align-self: start;
   padding: var(--pad);
-  display: grid;
-  gap: 18px;
+  gap: 14px;
 }
 .labResults h2 {
-  font-size: 18px;
+  font-size: 15px;
 }
 .labTotal {
   display: flex;
@@ -120,7 +131,7 @@
   gap: 6px 16px;
 }
 .labTotal strong {
-  font: clamp(38px, 4vw, 58px) var(--mono);
+  font: clamp(33px, 3vw, 44px) var(--mono);
   letter-spacing: -2px;
   color: var(--mint);
 }
@@ -169,7 +180,8 @@
 }
 .labShares,
 .labPin,
-.labHint {
+.labPrice,
+.labResults .labHint {
   padding-top: 18px;
   border-top: 1px solid var(--line);
 }
@@ -229,20 +241,6 @@
     display: none;
   }
 }
-@media (max-width: 900px) {
-  .labGrid {
-    grid-template-columns: 1fr;
-  }
-  .sandbox {
-    max-width: 650px;
-  }
-  .sandbox .heading {
-    flex-wrap: wrap;
-  }
-  .sandbox .tools {
-    margin-left: 0;
-  }
-}
 @media (max-width: 680px) {
   .topbar nav,
   .practiceNav .topbar nav {
@@ -254,29 +252,54 @@
     font-size: clamp(10px, 3.05vw, 13px);
     white-space: nowrap;
   }
-  .labStreets {
-    --cardw: min(13vw, 58px);
-  }
-  .labHand {
-    grid-template-columns: minmax(69px, 1fr) 100px 54px 28px;
-    gap: 3px;
-    font-size: 12px;
-  }
-  .labHand button {
-    font-size: 11px;
-    gap: 4px;
-  }
-  .labPair .mini,
-  .labPair > span:not(.card) {
-    width: 25px;
-    height: 36px;
-    font-size: 15px;
-  }
-  .labResults h2 {
-    font-size: 16px;
-  }
+
   .sandbox .secondary {
     padding: 0 8px;
-    font-size: 12px;
+  }
+}
+@container (max-width: 650px) {
+  .sandbox .labPlayer .avatar {
+    display: none;
+  }
+  .sandbox .labPlayer {
+    font-size: 11px;
+  }
+  .sandbox .badge {
+    padding: 5px;
+    gap: 1px;
+  }
+  .labEdit button {
+    width: 23px;
+  }
+  .labPair .mini {
+    --cardw: 21px;
+    --cardh: 27px;
+  }
+  .sandbox .stage {
+    --cardw: clamp(26px, 7.7cqw, 34px);
+  }
+  .sandbox .spot1,
+  .sandbox .spot2 {
+    left: 18%;
+  }
+  .sandbox .spot4,
+  .sandbox .spot5 {
+    left: 82%;
+  }
+  .sandbox .spot3 {
+    top: 10%;
+  }
+  .sandbox .spot1,
+  .sandbox .spot5 {
+    top: 70%;
+  }
+  .sandbox .streetBar {
+    gap: 6px;
+  }
+  .sandbox .streetBar button {
+    font-size: 11px;
+  }
+  .sandbox .pot {
+    bottom: calc(100% + 6px);
   }
 }

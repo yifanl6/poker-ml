@@ -366,7 +366,7 @@ function App() {
   const origin = replayOrigin(game)
   return (
     <GlossaryContext.Provider value={{ define, reading }}>
-      <header className={page === "Play" ? "practiceNav" : undefined}>
+      <header className={page === "Play" || page === "Sandbox" ? "practiceNav" : undefined}>
         <div className="topbar">
           <button onClick={() => navigate("Replay")} className="wordmark">
             <svg width="37" height="37" viewBox="0 0 40 40" aria-hidden="true">
@@ -562,6 +562,11 @@ function App() {
             Choose cards for each opponent or leave them random. Random hands come from the remaining
             deck, without using betting history. Use Replay to copy only the visible board, your cards
             and the number of opponents at the current step.
+          </p>
+          <p>
+            Enter the pot before the bet and the amount you face. Other opponents match that amount.
+            Calling ends the betting, with one shared pot and no rake. Use replay leaves these
+            hypothetical amounts unchanged.
           </p>
           <p>
             Pin a result, then try a different turn or river. The difference is in percentage points. A

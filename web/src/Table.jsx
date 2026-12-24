@@ -204,10 +204,9 @@ function Seat({ player: p, state: s, game, spot, choose }) {
     </div>
   )
 }
-export function PokerTable({ state: s, game, choose }) {
-  const heroIndex = seats.indexOf(s.hero)
+export function TableStage({ label, pot, paid, board, children }) {
   return (
-    <div className="stage" aria-label="Six-seat poker table">
+    <div className="stage" aria-label={label}>
       <div className="rail">
         <div className="felt">
           <div className="line" />
@@ -215,16 +214,27 @@ export function PokerTable({ state: s, game, choose }) {
       </div>
       <div className="centerBoard">
         <div className="pot">
-          <Stack /> {s.result ? "Paid" : <Term name="Pot" />}{" "}
-          <strong>{fmt(s.result?.total ?? s.pot)}</strong>
+          <Stack /> {paid ? "Paid" : <Term name="Pot" />} <strong>{pot == null ? "—" : fmt(pot)}</strong>
         </div>
-        <div className="board">
-          {Array.from({ length: 5 }, (_, i) => (
-            <Card key={i} code={s.board[i]} />
-          ))}
-        </div>
+        <div className="board">{board}</div>
         <div className="tablePrint">♠ &nbsp; RIVERLENS</div>
       </div>
+      {children}
+    </div>
+  )
+}
+
+export function PokerTable({ state: s, game, choose }) {
+  const heroIndex = seats.indexOf(s.hero)
+  return (
+    <TableStage
+      label="Six-seat poker table"
+      paid={s.result}
+      pot={s.result?.total ?? s.pot}
+      board={Array.from({ length: 5 }, (_, i) => (
+        <Card key={i} code={s.board[i]} />
+      ))}
+    >
       {s.players.map((p, i) => {
         const spot = game.names ? (i + 1) % 6 : (i - heroIndex + 6) % 6
         return (
@@ -251,6 +261,6 @@ export function PokerTable({ state: s, game, choose }) {
           </React.Fragment>
         )
       })}
-    </div>
+    </TableStage>
   )
 }
