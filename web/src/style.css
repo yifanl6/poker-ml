@@ -64,7 +64,6 @@ summary:focus-visible {
 }
 button svg,
 h3 svg,
-abbr svg,
 .toast svg {
   width: 18px;
   height: 18px;
@@ -944,15 +943,10 @@ main {
   font-size: clamp(17px, 1.35vw, 21px);
   letter-spacing: -0.7px;
 }
-.block h3 svg,
-abbr svg {
+.block h3 svg {
   color: #9db0c8;
   width: 17px;
   height: 17px;
-}
-abbr {
-  height: 17px;
-  cursor: help;
 }
 .valueRow {
   display: flex;

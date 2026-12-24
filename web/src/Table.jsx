@@ -1,4 +1,5 @@
 import React from "react"
+import { Term } from "./Glossary"
 import { personalities } from "./opponents"
 import { fmt, seats, suits, nameOf } from "./hands"
 
@@ -136,6 +137,11 @@ function Seat({ player: p, state: s, game, spot, choose }) {
   const style = personalities[game.bot_personalities?.[p.seat]]
   const hidden = !hero && game.table_mode === "hidden"
   const name = nameOf(game, p.seat)
+  const blind = p.position === "BB" ? s.big : p.position === "SB" ? s.small : null
+  const example =
+    blind > 0 && s.big > s.small
+      ? "At this table, " + p.position + " is " + fmt(blind) + (blind === 1 ? " chip." : " chips.")
+      : undefined
   const bot = game.names ? seats.filter((seat) => seat !== s.hero).indexOf(p.seat) : spot - 1
   return (
     <div
@@ -166,7 +172,9 @@ function Seat({ player: p, state: s, game, spot, choose }) {
             </small>
           )}
         </div>
-        <span className={"position " + p.position}>{p.position}</span>
+        <span className={"position " + p.position}>
+          <Term name={p.position} example={example} />
+        </span>
         {choose && (
           <button
             type="button"
@@ -176,14 +184,20 @@ function Seat({ player: p, state: s, game, spot, choose }) {
             onClick={() => choose(p.seat)}
           />
         )}
-        {p.position === "BTN" && <span className="buttonChip">D</span>}
+        {p.position === "BTN" && (
+          <span className="buttonChip">
+            <Term name="BTN">D</Term>
+          </span>
+        )}
       </div>
       {p.folded ? (
         <div className="foldLabel">Folded</div>
       ) : turn ? (
         <div className="turnLabel">{hero ? "Your turn" : "To act"}</div>
       ) : p.all_in ? (
-        <div className="turnLabel">All-in</div>
+        <div className="turnLabel">
+          <Term name="All-in" />
+        </div>
       ) : s.result?.awards[seats.indexOf(p.seat)] ? (
         <div className="turnLabel">Paid</div>
       ) : null}
@@ -201,7 +215,8 @@ export function PokerTable({ state: s, game, choose }) {
       </div>
       <div className="centerBoard">
         <div className="pot">
-          <Stack /> {s.result ? "Paid" : "Pot"} <strong>{fmt(s.result?.total ?? s.pot)}</strong>
+          <Stack /> {s.result ? "Paid" : <Term name="Pot" />}{" "}
+          <strong>{fmt(s.result?.total ?? s.pot)}</strong>
         </div>
         <div className="board">
           {Array.from({ length: 5 }, (_, i) => (

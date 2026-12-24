@@ -1,0 +1,165 @@
+.glossaryToggle {
+  margin-left: auto;
+  color: #c0ccdb;
+  font-size: 13px;
+  padding: 9px;
+  border-radius: 8px;
+}
+.glossaryToggle + .help {
+  margin-left: 6px;
+}
+.glossaryToggle:hover {
+  background: var(--hover);
+}
+@media (max-width: 890px) {
+  .glossaryToggle span {
+    display: none;
+  }
+}
+@media (max-width: 680px) {
+  .glossaryToggle span {
+    display: inline;
+  }
+}
+
+button.term {
+  display: inline;
+  position: relative;
+  pointer-events: auto;
+  cursor: help;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-decoration: underline dotted currentColor;
+  text-underline-offset: 3px;
+  text-decoration-color: #aac7d582;
+  border-radius: 2px;
+}
+.term:focus-visible,
+button.term:hover:not(:disabled) {
+  color: var(--mint);
+  text-decoration-color: currentColor;
+}
+.position .term {
+  z-index: 1;
+  text-underline-offset: 2px;
+}
+.position .term::after,
+.buttonChip .term::after {
+  content: "";
+  position: absolute;
+  inset: -6px -5px;
+}
+.buttonChip .term {
+  text-decoration: none;
+}
+.buttonChip button.term:hover:not(:disabled) {
+  color: #12644e;
+}
+
+dialog:has(.definition),
+dialog:has(.glossary) {
+  width: min(94vw, 470px);
+  max-height: 92dvh;
+  border-radius: 16px;
+}
+dialog:has(.glossary) {
+  width: min(94vw, 540px);
+}
+.glossary {
+  display: grid;
+  gap: 16px;
+}
+.termSearch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  background: var(--bg);
+  border: 1px solid #354458;
+  border-radius: 9px;
+  color: var(--muted);
+}
+.termSearch:focus-within {
+  border-color: var(--mint);
+}
+.termSearch svg {
+  width: 18px;
+  flex: none;
+}
+.termSearch input {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 0;
+  font-size: 16px;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  outline: none;
+}
+.termList {
+  height: min(55dvh, 480px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-right: 5px;
+}
+.termList section + section {
+  margin-top: 22px;
+}
+.termList h3 {
+  font-size: 11px;
+  color: var(--mint);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin: 4px 0 8px;
+}
+.termList details {
+  border-bottom: 1px solid var(--line);
+}
+.termList summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 650;
+  gap: 10px;
+  padding: 13px 2px;
+}
+.termList summary::-webkit-details-marker {
+  display: none;
+}
+.termList summary:focus-visible {
+  outline-offset: -2px;
+}
+.termList summary svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--muted);
+}
+.termList details[open] svg {
+  transform: rotate(180deg);
+}
+.termList summary:hover {
+  color: var(--mint);
+}
+.termList .definition {
+  padding-bottom: 16px;
+}
+.definition p {
+  color: #d3dfeb;
+  font-size: 15px;
+  line-height: 1.55;
+  margin: 0;
+}
+.definition .termExample {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-left: 3px solid var(--mint);
+  border-radius: 0 8px 8px 0;
+  background: #152f30;
+  color: #c2f6e5;
+  font-size: 14px;
+}

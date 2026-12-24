@@ -4,11 +4,11 @@ import {
   History,
   ChevronDown,
   ChevronUp,
-  Info,
   ChartNoAxesColumn,
   Users,
   BrainCircuit,
 } from "lucide-react"
+import { Term } from "./Glossary"
 import { fmt, pct, pretty, describe, streetNames, nameOf } from "./hands"
 
 function Ring({ n, title, color }) {
@@ -29,7 +29,7 @@ function Ring({ n, title, color }) {
         </svg>
         <strong>{pct(n)}</strong>
       </div>
-      <span>{title}</span>
+      <Term name={title === "Ahead now" ? title : "Equity"}>{title}</Term>
     </div>
   )
 }
@@ -67,9 +67,9 @@ function Values({ analysis: a, reply, setReply }) {
           <ChartNoAxesColumn />
           Action values
         </h3>
-        <abbr title="Expected net big blinds from this point under the selected response assumptions. Sizes with limited data are excluded from ranking.">
-          <Info />
-        </abbr>
+        <small>
+          <Term name="EV" /> in <Term name="BB" />
+        </small>
       </div>
       {passive.map((v) => display(v, pretty(v.action) + (v.cost ? " " + fmt(v.cost) : "")))}
       {aggr.length > 0 &&
@@ -106,8 +106,8 @@ function Values({ analysis: a, reply, setReply }) {
           </select>
         </div>
         <p>
-          One more opposing bet or raise at half pot, then no later betting. Values depend on the assumed
-          responses.{" "}
+          Sizes with limited data are excluded from ranking. One more opposing bet or raise at half pot,
+          then no later betting. Values depend on the assumed responses.{" "}
           {a.equity.method === "exact"
             ? "Exact heads-up river enumeration."
             : fmt(a.equity.deals) +
@@ -168,9 +168,11 @@ export function Analysis({ game, result, jump, reply, setReply, busy }) {
           {eq && (
             <div className="block overview">
               <div className="spread">
-                <h3>Hero equity</h3>
+                <h3>
+                  <Term name="Equity">Hero equity</Term>
+                </h3>
                 <span className="method">
-                  {eq.method === "exact" ? "Exact" : fmt(eq.deals) + " sims"}
+                  <Term name="Sims">{eq.method === "exact" ? "Exact" : fmt(eq.deals) + " sims"}</Term>
                 </span>
               </div>
               <div className="rings">
@@ -183,7 +185,7 @@ export function Analysis({ game, result, jump, reply, setReply, busy }) {
             <div className="block neural">
               <h3>
                 <BrainCircuit />
-                GRU prediction
+                <Term name="GRU">GRU prediction</Term>
               </h3>
               <div className="spread">
                 {gru.target === "target_bet" ? nameOf(game, gru.opponent) + " bets" : "Hero ahead now"}
@@ -198,13 +200,15 @@ export function Analysis({ game, result, jump, reply, setReply, busy }) {
               <div className="block ranges">
                 <h3>
                   <Users />
-                  Opponent ranges
+                  <Term name="Range">Opponent ranges</Term>
                 </h3>
                 {Object.entries(eq.top_range_classes).map(([seat, hands]) => (
                   <div key={seat} className="rangeLine">
                     <div className="spread">
                       <strong>{nameOf(game, seat)}</strong>
-                      <small>{s.players.find((p) => p.seat === seat).position}</small>
+                      <small>
+                        <Term name={s.players.find((p) => p.seat === seat).position} />
+                      </small>
                     </div>
                     <div className="combos">
                       {Object.entries(hands).map(([pair, v]) => (

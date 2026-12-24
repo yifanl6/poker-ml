@@ -7,6 +7,7 @@ import {
   Layers,
   ChevronDown,
   CircleHelp,
+  BookOpen,
   Undo2,
   Trash2,
   Check,
@@ -27,6 +28,7 @@ import { Moves, Playback } from "./Controls"
 import { Card, PokerTable, CardPicker } from "./Table"
 import { Analysis } from "./Analysis"
 import { Modal } from "./Modal"
+import { Glossary, GlossaryContext, Term } from "./Glossary"
 import { Review } from "./Review"
 import { PlayPage } from "./Play"
 import { Research } from "./Research"
@@ -205,6 +207,12 @@ function App() {
     [saving, setSaving] = useState(false)
   const [toast, setToast] = useState(""),
     [title, setTitle] = useState("")
+  const [definition, setDefinition] = useState(null)
+  const reading = modal === "glossary"
+  const define = (name, example) => {
+    setDefinition({ name, example })
+    setModal("glossary")
+  }
   const state = result?.state
   const open = (which) => {
     setPlaying(false)
@@ -288,14 +296,14 @@ function App() {
     return () => controller.abort()
   }, [game, reply, retry, page])
   useEffect(() => {
-    if (!playing || busy) return
+    if (!playing || busy || reading) return
     if (game.cursor >= game.hand.actions.length) {
       setPlaying(false)
       return
     }
     const id = setTimeout(() => setGame((g) => ({ ...g, cursor: g.cursor + 1 })), 1300 / speed)
     return () => clearTimeout(id)
-  }, [playing, game, busy, speed])
+  }, [playing, game, busy, speed, reading])
   useEffect(() => {
     function keys(e) {
       if (page !== "Replay" || modal || ["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName))
@@ -349,7 +357,7 @@ function App() {
   const last = describe(game.hand.actions)[game.cursor - 1]
   const origin = replayOrigin(game)
   return (
-    <>
+    <GlossaryContext.Provider value={{ define, reading }}>
       <header className={page === "Play" ? "practiceNav" : undefined}>
         <div className="topbar">
           <button onClick={() => navigate("Replay")} className="wordmark">
@@ -384,6 +392,16 @@ function App() {
               </button>
             ))}
           </nav>
+          <button
+            type="button"
+            className="glossaryToggle"
+            aria-label="Glossary"
+            aria-haspopup="dialog"
+            onClick={() => define(null)}
+          >
+            <BookOpen aria-hidden="true" />
+            <span>Glossary</span>
+          </button>
           <button className="icon help" onClick={() => open("help")} aria-label="Help">
             <CircleHelp />
           </button>
@@ -449,7 +467,9 @@ function App() {
               <div className="left">
                 <div className="playingArea">
                   <div className="tableTop">
-                    <span className="pill">{pretty(state.street)}</span>
+                    <span className="pill">
+                      <Term name={pretty(state.street)} />
+                    </span>
                     <span>{state.players.filter((p) => !p.folded).length} active</span>
                     <span className="recent">
                       {last
@@ -480,6 +500,7 @@ function App() {
           ) : null}
         </main>
       )}
+      {reading && <Glossary initial={definition} close={close} />}
       {modal === "help" && page === "Play" && (
         <Modal title="Play against five bots" close={close}>
           <p>
@@ -618,7 +639,7 @@ function App() {
           {toast}
         </div>
       )}
-    </>
+    </GlossaryContext.Provider>
   )
 }
 export default App

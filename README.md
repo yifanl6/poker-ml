@@ -20,6 +20,10 @@ Open [Play](http://127.0.0.1:8000/#play), the [replayer](http://127.0.0.1:8000/#
 
 The local launcher starts PostgreSQL on a private socket, stores its cluster under `.riverlens/postgres/` and stops it on exit. If a local pgserver wheel is unavailable, install `requirements.txt` instead and set `DATABASE_URL` to a dedicated PostgreSQL database where the application can create the `riverlens_hands` and `riverlens_reviews` tables. The API guide also covers running without a database. This single-user app has no login. Keep it on localhost.
 
+## Look up poker terms
+
+Click or tap a dotted label like **HJ**, **BB** or **Showdown equity** for a short explanation. Use **Glossary** in the header to search by abbreviation or full name. Keyboard users can tab to a term, press Enter to open it and Escape to close it. Automatic bot moves and playback wait while the glossary is open.
+
 ## Play a practice hand
 
 In **Play**, choose your name, starting chips and blinds. Set individual bot stacks if you want different buy-ins. Leave your seat and cards random or select either for the first hand. Seat 1 starts in the small blind, seat 2 in the big blind and seat 6 on the button. Enter amounts in whole chips. A raise is the total for the current street. Fold is available on your turn. If checking is free, you can confirm the fold or check instead.

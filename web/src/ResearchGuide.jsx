@@ -1,3 +1,4 @@
+import { Term } from "./Glossary"
 import React, { useEffect, useState } from "react"
 import { ArrowUpRight, BookOpen } from "lucide-react"
 import { examples, fmt, pct } from "./hands"
@@ -66,9 +67,15 @@ function ScoreTable({ scores, rows }) {
       <thead>
         <tr>
           <th>Model</th>
-          <th>Log loss ↓</th>
-          <th>Brier ↓</th>
-          <th>AUC ↑</th>
+          <th>
+            <Term name="Log loss" /> ↓
+          </th>
+          <th>
+            <Term name="Brier score">Brier</Term> ↓
+          </th>
+          <th>
+            <Term name="AUC" /> ↑
+          </th>
         </tr>
       </thead>
       <tbody>

@@ -1,3 +1,4 @@
+import { Term } from "./Glossary"
 import React, { useEffect, useRef, useState } from "react"
 import { fmt, pct, pretty, request } from "./hands"
 
@@ -73,7 +74,9 @@ export function DecisionSimulation({ endpoint, handNumber, cursor }) {
       {report && (
         <>
           <div className="spread">
-            <strong>Showdown equity</strong>
+            <strong>
+              <Term name="Equity">Showdown equity</Term>
+            </strong>
             <strong>{pct(report.equity)}</strong>
           </div>
           <small>
@@ -81,13 +84,13 @@ export function DecisionSimulation({ endpoint, handNumber, cursor }) {
           </small>
           {report.current_ahead !== null && (
             <div className="spread">
-              <span>Ahead now</span>
+              <Term name="Ahead now" />
               {pct(report.current_ahead)}
             </div>
           )}
           {report.pot_odds !== null && (
             <div className="spread">
-              <span>Pot odds before extra calls</span>
+              <Term name="Pot odds">Pot odds before extra calls</Term>
               {pct(report.pot_odds)}
             </div>
           )}
@@ -95,7 +98,9 @@ export function DecisionSimulation({ endpoint, handNumber, cursor }) {
             <thead>
               <tr>
                 <th>Action</th>
-                <th>EV in chips</th>
+                <th>
+                  <Term name="EV">EV in chips</Term>
+                </th>
               </tr>
             </thead>
             <tbody>

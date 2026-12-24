@@ -5,6 +5,7 @@ import { History, Pause, Play, Plus, Square, Shuffle } from "lucide-react"
 import { PracticeHeader, Insights } from "./PracticeTable"
 import { personalities, tableModes } from "./opponents"
 import "./practice.css"
+import { GlossaryContext, Term } from "./Glossary"
 import { Modal } from "./Modal"
 import { Review, Blinds, HandLog } from "./Review"
 import { seats, positions, pretty, request, fmt } from "./hands"
@@ -35,6 +36,8 @@ function Setup({ start, busy, cancel, initial, ended }) {
     ),
     state: {
       hero,
+      big: +big,
+      small: +small,
       hero_cards: selected,
       board: [],
       pot: 0,
@@ -275,9 +278,13 @@ function LiveTable({ game, step, busy, change, end }) {
         <div className="liveSpace playingArea">
           <div className="streetBar">
             <span>
-              {pretty(s.street)} · {s.players.filter((p) => !p.folded).length} active
+              <Term name={pretty(s.street)} /> · {s.players.filter((p) => !p.folded).length} active
             </span>
-            {turn && !!report?.pot_ratio && <span>Pot odds {report.pot_ratio.toFixed(1)} : 1</span>}
+            {turn && !!report?.pot_ratio && (
+              <span>
+                <Term name="Pot odds">Pot odds {report.pot_ratio.toFixed(1)} : 1</Term>
+              </span>
+            )}
             <span className="latest">
               {recent.seat && game.names[recent.seat] + " · "}
               {pretty(recent.action)} {recent.amount ? fmt(recent.amount) : ""}
@@ -350,6 +357,7 @@ function LiveTable({ game, step, busy, change, end }) {
 }
 
 export function PlayPage() {
+  const { reading } = React.useContext(GlossaryContext)
   const [game, setGame] = useState(null)
   const [initial, setInitial] = useState(null)
   const [confirmEnd, setConfirmEnd] = useState(false)
@@ -401,13 +409,23 @@ export function PlayPage() {
   const step = (action, to) =>
     update("/v1/play/" + game.id + "/step", { revision: game.revision, action, to })
   useEffect(() => {
-    if (!game || game.status !== "active" || confirmEnd || editing || busy || error || resumeId) return
+    if (
+      reading ||
+      !game ||
+      game.status !== "active" ||
+      confirmEnd ||
+      editing ||
+      busy ||
+      error ||
+      resumeId
+    )
+      return
     const s = game.state
     if (s.result || s.actor === s.hero) return
     const fast = s.players.find((p) => p.seat === s.hero).folded
     const timer = setTimeout(() => step("advance"), fast ? 125 : 500)
     return () => clearTimeout(timer)
-  }, [game, confirmEnd, editing, busy, error, resumeId])
+  }, [game, confirmEnd, editing, busy, error, resumeId, reading])
 
   if (resumeId)
     return (

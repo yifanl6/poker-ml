@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react"
+import { GlossaryContext, Term } from "./Glossary"
 import { personalities, tableModes } from "./opponents"
 import { DecisionSimulation } from "./DecisionSimulation"
 import { Timeline } from "./Controls"
@@ -12,7 +13,9 @@ export function Blinds({ game }) {
     const value = position === "SB" ? s.small : s.big
     return (
       <span>
-        <b className={"position " + position}>{position}</b>{" "}
+        <b className={"position " + position}>
+          <Term name={position} />
+        </b>{" "}
         {position === "SB" ? "Small blind" : "Big blind"} {fmt(value)} · {game.names[p.seat]}
       </span>
     )
@@ -134,6 +137,7 @@ function SaveReview({ gameId }) {
 }
 
 export function Review({ review, gameId, reviewId, exit }) {
+  const { reading } = React.useContext(GlossaryContext)
   const { names, hands } = review
   const [index, setIndex] = useState(hands.length - 1)
   const [cursor, setCursor] = useState(hands.at(-1).frames.length - 1)
@@ -155,14 +159,14 @@ export function Review({ review, gameId, reviewId, exit }) {
     setCursor(i)
   }
   useEffect(() => {
-    if (!playing) return
+    if (!playing || reading) return
     if (cursor >= length) {
       setPlaying(false)
       return
     }
     const timer = setTimeout(() => setCursor(cursor + 1), 1300 / speed)
     return () => clearTimeout(timer)
-  }, [playing, cursor, length, speed])
+  }, [playing, cursor, length, speed, reading])
   return (
     <>
       <div className="heading reviewTitle">
@@ -214,7 +218,9 @@ export function Review({ review, gameId, reviewId, exit }) {
         <div className="left">
           <div className="playingArea panel">
             <div className="tableTop">
-              <span className="pill">{pretty(state.street)}</span>
+              <span className="pill">
+                <Term name={pretty(state.street)} />
+              </span>
             </div>
             <PokerTable game={game} state={state} />
             <div className="moveRow reviewControls">

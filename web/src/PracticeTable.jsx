@@ -1,4 +1,5 @@
 import React, { useState } from "react"
+import { Term } from "./Glossary"
 import { Card } from "./Table"
 import { personalities, tableModes } from "./opponents"
 import { Blinds } from "./Review"
@@ -10,7 +11,8 @@ export function PracticeHeader({ small, big, number, mode, children }) {
       <div>
         <h1>{number ? "Live 6-max table" : "Set up your table"}</h1>
         <div className="gameType">
-          NL Hold’em · {fmt(+small)} / {fmt(+big)} · <span>{number ? "Hand #" + number : "6-max"}</span>
+          <Term name="NL">NL Hold’em</Term> · {fmt(+small)} / {fmt(+big)} ·{" "}
+          <span>{number ? "Hand #" + number : "6-max"}</span>
           {mode && " · " + tableModes[mode][0]}
         </div>
         {children && <div className="tools">{children}</div>}
@@ -74,26 +76,37 @@ export function Insights({ game, report, retry }) {
         <>
           <section>
             <div className="spread">
-              <h3>Hero equity</h3>
+              <h3>
+                <Term name="Equity">Hero equity</Term>
+              </h3>
               <span className="modelTag">
-                {fmt(report.deals)} {report.exact ? "deals · exact" : "sims"}
+                <Term name="Sims">
+                  {fmt(report.deals)} {report.exact ? "deals · exact" : "sims"}
+                </Term>
               </span>
             </div>
             <div className="equityPair">
               <div>
                 <b>{report.current_ahead == null ? "—" : pct(report.current_ahead)}</b>
-                <small>Ahead now{s.board.length === 0 ? " · postflop" : ""}</small>
+                <small>
+                  <Term name="Ahead now" />
+                  {s.board.length === 0 ? " · postflop" : ""}
+                </small>
               </div>
               <div>
                 <b>{pct(report.equity)}</b>
-                <small>Showdown equity</small>
+                <small>
+                  <Term name="Equity">Showdown equity</Term>
+                </small>
               </div>
             </div>
           </section>
           <section>
             <div className="spread">
               <h3>Action values</h3>
-              <small>EV in BB</small>
+              <small>
+                <Term name="EV" /> in <Term name="BB" />
+              </small>
             </div>
             <div className="playValues">
               {report.values.map((v) => {
