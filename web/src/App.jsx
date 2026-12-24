@@ -198,8 +198,7 @@ function App() {
   const [error, setError] = useState(""),
     [retry, setRetry] = useState(0),
     [reply, setReply] = useState("fold")
-  const [online, setOnline] = useState(null),
-    [saved, setSaved] = useState([]),
+  const [saved, setSaved] = useState([]),
     [libraryError, setLibraryError] = useState("")
   const [playing, setPlaying] = useState(false),
     [speed, setSpeed] = useState(1),
@@ -252,15 +251,6 @@ function App() {
       cursor: cursor + 1,
     })
   }
-  useEffect(() => {
-    const check = () =>
-      request("/health")
-        .then((r) => setOnline(r.status === "ready"))
-        .catch(() => setOnline(false))
-    check()
-    const id = setInterval(check, 30000)
-    return () => clearInterval(id)
-  }, [])
   useEffect(() => {
     request("/v1/hands")
       .then((list) => {
@@ -394,10 +384,6 @@ function App() {
               </button>
             ))}
           </nav>
-          <div className="system">
-            <span className={online ? "spark" : "spark off"} />
-            {online === null ? "Connecting" : online ? "Models online" : "Offline"}
-          </div>
           <button className="icon help" onClick={() => open("help")} aria-label="Help">
             <CircleHelp />
           </button>
@@ -461,7 +447,7 @@ function App() {
           {result ? (
             <div className="workspace">
               <div className="left">
-                <div className="panel playingArea">
+                <div className="playingArea">
                   <div className="tableTop">
                     <span className="pill">{pretty(state.street)}</span>
                     <span>{state.players.filter((p) => !p.folded).length} active</span>

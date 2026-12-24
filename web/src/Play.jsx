@@ -73,13 +73,9 @@ function Setup({ start, busy, cancel, initial, ended }) {
             {ended ? "Back to review" : "Resume table"}
           </button>
         )}
-        <button type="submit" form="practiceForm" className="primary" disabled={!valid || busy}>
-          <Plus />
-          Deal hand
-        </button>
       </PracticeHeader>
       <div className="practiceGrid previewGrid">
-        <div className="liveSpace panel playingArea">
+        <div className="liveSpace playingArea">
           <div className="streetBar">
             <span>Table preview</span> You and five bots
           </div>
@@ -91,125 +87,131 @@ function Setup({ start, busy, cancel, initial, ended }) {
               : "Random seat · Your position will be drawn on deal"}
           </div>
         </div>
-        <form id="practiceForm" className="panel playSetup" onSubmit={submit}>
-          <h3>Table settings</h3>
-          <div className="setupGrid">
-            <label>
-              Your name
-              <input required maxLength={24} value={name} onChange={(e) => setName(e.target.value)} />
-            </label>
-            <label>
-              Starting chips
-              <input {...limits} required value={chips} onChange={(e) => setChips(e.target.value)} />
-            </label>
-            <label>
-              Small blind
-              <input {...limits} required value={small} onChange={(e) => setSmall(e.target.value)} />
-            </label>
-            <label>
-              Big blind
-              <input {...limits} required value={big} onChange={(e) => setBig(e.target.value)} />
-            </label>
-            <label>
-              Starting seat
-              <select name="seat" value={seat} onChange={(e) => setSeat(e.target.value)}>
-                <option value="">Random seat</option>
-                {seats.map((seat, i) => (
-                  <option key={seat} value={seat}>
-                    {i + 1} · {chairs[i]} · {positions[i]}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          {+small >= +big && <small role="alert">The big blind must exceed the small blind.</small>}
-          <div className="opponentSetup">
-            <label>
-              Table mode
-              <select
-                value={mode}
-                onChange={(e) => setMode(e.target.value)}
-                aria-describedby="modeDetails"
-              >
-                {Object.entries(tableModes).map(([key, [label]]) => (
-                  <option key={key} value={key}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <small id="modeDetails">
-              {tableModes[mode][1]} Styles stay fixed until you start a new table.
-            </small>
-            {mode === "custom" &&
-              names.map((bot, i) => (
-                <label className="botChoice" key={bot}>
-                  {bot}
-                  <select
-                    aria-label={bot + " personality"}
-                    value={styles[i]}
-                    onChange={(e) =>
-                      setStyles(styles.map((value, j) => (i === j ? e.target.value : value)))
-                    }
-                  >
-                    {Object.entries(personalities).map(([key, [label]]) => (
-                      <option key={key} value={key}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              ))}
-            <details>
-              <summary>How the six styles play</summary>
-              {Object.entries(personalities).map(([key, [label, description]]) => (
-                <p key={key}>
-                  <strong>{label}</strong> · {description}
-                </p>
-              ))}
-            </details>
-          </div>
-          <label className="inline">
-            <input type="checkbox" checked={custom} onChange={(e) => setCustom(e.target.checked)} />
-            Set individual bot stacks
-          </label>
-          {custom && (
+        <form className="tableSettings" onSubmit={submit}>
+          <div className="panel playSetup">
+            <h3>Table settings</h3>
             <div className="setupGrid">
-              {names.map((bot, i) => (
-                <label key={bot}>
-                  {bot}
-                  <input
-                    {...limits}
-                    name="bot"
-                    placeholder={String(chips)}
-                    value={bots[i]}
-                    onChange={(e) => setBots(bots.map((b, j) => (i === j ? e.target.value : b)))}
-                  />
-                </label>
-              ))}
+              <label>
+                Your name
+                <input required maxLength={24} value={name} onChange={(e) => setName(e.target.value)} />
+              </label>
+              <label>
+                Starting chips
+                <input {...limits} required value={chips} onChange={(e) => setChips(e.target.value)} />
+              </label>
+              <label>
+                Small blind
+                <input {...limits} required value={small} onChange={(e) => setSmall(e.target.value)} />
+              </label>
+              <label>
+                Big blind
+                <input {...limits} required value={big} onChange={(e) => setBig(e.target.value)} />
+              </label>
+              <label>
+                Starting seat
+                <select name="seat" value={seat} onChange={(e) => setSeat(e.target.value)}>
+                  <option value="">Random seat</option>
+                  {seats.map((seat, i) => (
+                    <option key={seat} value={seat}>
+                      {i + 1} · {chairs[i]} · {positions[i]}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
-          )}
-          <div className="spread">
-            <strong>Your first hand</strong>
-            <button
-              type="button"
-              className="secondary"
-              disabled={!selected.length}
-              onClick={() => setSelected([])}
-            >
-              <Shuffle />
-              Random cards
-            </button>
+            {+small >= +big && <small role="alert">The big blind must exceed the small blind.</small>}
+            <div className="opponentSetup">
+              <label>
+                Table mode
+                <select
+                  value={mode}
+                  onChange={(e) => setMode(e.target.value)}
+                  aria-describedby="modeDetails"
+                >
+                  {Object.entries(tableModes).map(([key, [label]]) => (
+                    <option key={key} value={key}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <small id="modeDetails">
+                {tableModes[mode][1]} Styles stay fixed until you start a new table.
+              </small>
+              {mode === "custom" &&
+                names.map((bot, i) => (
+                  <label className="botChoice" key={bot}>
+                    {bot}
+                    <select
+                      aria-label={bot + " personality"}
+                      value={styles[i]}
+                      onChange={(e) =>
+                        setStyles(styles.map((value, j) => (i === j ? e.target.value : value)))
+                      }
+                    >
+                      {Object.entries(personalities).map(([key, [label]]) => (
+                        <option key={key} value={key}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ))}
+              <details>
+                <summary>How the six styles play</summary>
+                {Object.entries(personalities).map(([key, [label, description]]) => (
+                  <p key={key}>
+                    <strong>{label}</strong> · {description}
+                  </p>
+                ))}
+              </details>
+            </div>
+            <label className="inline">
+              <input type="checkbox" checked={custom} onChange={(e) => setCustom(e.target.checked)} />
+              Set individual bot stacks
+            </label>
+            {custom && (
+              <div className="setupGrid">
+                {names.map((bot, i) => (
+                  <label key={bot}>
+                    {bot}
+                    <input
+                      {...limits}
+                      name="bot"
+                      placeholder={String(chips)}
+                      value={bots[i]}
+                      onChange={(e) => setBots(bots.map((b, j) => (i === j ? e.target.value : b)))}
+                    />
+                  </label>
+                ))}
+              </div>
+            )}
+            <div className="spread">
+              <strong>Your first hand</strong>
+              <button
+                type="button"
+                className="secondary"
+                disabled={!selected.length}
+                onClick={() => setSelected([])}
+              >
+                <Shuffle />
+                Random cards
+              </button>
+            </div>
+            <small>
+              {!selected.length
+                ? "Leave empty for a random deal or choose two cards."
+                : selected.length === 1
+                  ? "Choose one more card."
+                  : "Selected " + selected.join(" · ")}
+            </small>
+            <CardPicker selected={selected} setSelected={setSelected} />
+            <p>Select any seat on the table to sit there, or keep the starting seat random.</p>
           </div>
-          <small>
-            {!selected.length
-              ? "Leave empty for a random deal or choose two cards."
-              : selected.length === 1
-                ? "Choose one more card."
-                : "Selected " + selected.join(" · ")}
-          </small>
-          <CardPicker selected={selected} setSelected={setSelected} />
-          <p>Select any seat on the table to sit there, or keep the starting seat random.</p>
+          <button type="submit" className="primary" disabled={!valid || busy}>
+            <Plus />
+            Deal hand
+          </button>
         </form>
       </div>
     </>
@@ -270,7 +272,7 @@ function LiveTable({ game, step, busy, change, end }) {
         </button>
       </PracticeHeader>
       <div className="practiceGrid">
-        <div className="liveSpace panel playingArea">
+        <div className="liveSpace playingArea">
           <div className="streetBar">
             <span>
               {pretty(s.street)} · {s.players.filter((p) => !p.folded).length} active

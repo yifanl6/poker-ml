@@ -52,29 +52,18 @@ main.practice {
   left: -10px;
   right: -10px;
 }
-.practiceNav .system,
 .practiceNav .help {
   background: #1a2029;
   border: 1px solid var(--line);
   color: var(--soft);
   border-radius: 24px;
-}
-.practiceNav .system {
-  padding: 4px 9px;
-  gap: 6px;
-  font-size: 11px;
-  font-weight: 600;
-}
-.practiceNav .help {
-  margin-left: 12px;
   padding: 6px;
 }
 .practiceNav .help svg {
   width: 15px;
   height: 15px;
 }
-.practice .spark,
-.practiceNav .spark {
+.practice .spark {
   box-shadow: none;
 }
 main.practice {
@@ -419,6 +408,15 @@ main.practice {
   padding: 18px;
   font-size: 13px;
 }
+.tableSettings {
+  display: grid;
+  align-self: start;
+  gap: 12px;
+  min-width: 0;
+}
+.tableSettings > .primary {
+  height: 44px;
+}
 .practiceGrid .playSetup {
   padding: clamp(14px, 1.5vw, 24px);
   gap: 15px;
@@ -539,11 +537,6 @@ main.practice {
   .practiceNav nav {
     gap: 13px;
   }
-  .practiceNav .system {
-    font-size: 0;
-    gap: 0;
-    padding: 5px;
-  }
   .practiceNav .wordmark {
     margin-right: 18px;
   }
@@ -553,10 +546,6 @@ main.practice {
   }
 }
 @media (max-width: 680px) {
-  .practiceNav .system {
-    font-size: 11px;
-    gap: 6px;
-  }
   .practiceNav nav {
     gap: 8px;
     justify-content: space-between;

@@ -178,7 +178,6 @@ nav button[aria-current="page"]:after {
   height: 3px;
   border-radius: 4px;
 }
-.system,
 .inline,
 .tools,
 .spread,
@@ -196,12 +195,6 @@ nav button[aria-current="page"]:after {
   display: flex;
   align-items: center;
 }
-.system {
-  margin-left: auto;
-  gap: 9px;
-  color: #b9c6d5;
-  font-size: 13px;
-}
 .spark {
   background: var(--mint);
   width: 7px;
@@ -213,10 +206,6 @@ nav button[aria-current="page"]:after {
   display: inline-block;
   flex-shrink: 0;
 }
-.spark.off {
-  background: #f3b05c;
-  box-shadow: none;
-}
 .icon {
   border-radius: 8px;
   color: var(--muted);
@@ -227,7 +216,7 @@ nav button[aria-current="page"]:after {
   height: 20px;
 }
 .help {
-  margin-left: 22px;
+  margin-left: auto;
 }
 main {
   padding-bottom: 36px;
@@ -334,8 +323,14 @@ main {
   container-type: inline-size;
 }
 .playingArea {
-  background: radial-gradient(ellipse at 50% 39%, #1d3036 0, #131d29 56%, #111925 85%);
   position: relative;
+}
+.playingArea.panel {
+  background: radial-gradient(ellipse at 50% 39%, #1d3036 0, #131d29 56%, #111925 85%);
+}
+.playingArea:not(.panel) .moveRow {
+  background: transparent;
+  border-radius: 0;
 }
 .tableTop {
   position: absolute;
@@ -1426,12 +1421,6 @@ dialog::backdrop {
   .wordmark {
     margin-right: 28px;
   }
-  .system {
-    font-size: 12px;
-  }
-  .help {
-    margin-left: 10px;
-  }
   .meta {
     gap: 8px;
     font-size: 12px;
@@ -1468,9 +1457,6 @@ dialog::backdrop {
   nav button {
     font-size: 13px;
   }
-  .system {
-    font-size: 0;
-  }
   .heading {
     margin-top: 20px;
   }
@@ -1480,9 +1466,6 @@ dialog::backdrop {
   .meta {
     border: none;
     padding: 0;
-  }
-  .help {
-    margin-left: 6px;
   }
   .block {
     padding: 19px;
@@ -1500,12 +1483,6 @@ dialog::backdrop {
     height: 45px;
     justify-content: space-evenly;
     gap: 10px;
-  }
-  .system {
-    font-size: 11px;
-  }
-  .help {
-    margin-left: 8px;
   }
   .heading {
     flex-wrap: wrap;
@@ -1776,9 +1753,6 @@ dialog::backdrop {
   nav button {
     font-size: 12px;
     gap: 4px;
-  }
-  .system {
-    font-size: 0;
   }
   .acting {
     display: none;

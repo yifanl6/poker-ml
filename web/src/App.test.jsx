@@ -59,6 +59,8 @@ it("keeps saved titles and distinguishes recorded lines from edited hands", () =
 
 function checkBoard() {
   const table = screen.getByLabelText("Six-seat poker table")
+  expect(table.closest(".panel")).toBeNull()
+  expect(screen.queryByText("Models online")).toBeNull()
   expect(table.querySelector(".rail .felt")).toBeTruthy()
   expect(table.querySelectorAll(".centerBoard .board .card")).toHaveLength(5)
   expect(table.querySelectorAll(".seat .badge")).toHaveLength(6)
@@ -207,7 +209,10 @@ it("defaults to a random deal and requires two distinct cards and ordered blinds
   vi.stubGlobal("fetch", async () => ({ ok: true, json: async () => [] }))
   render(<App />)
   expect(screen.getByLabelText("Starting seat").value).toBe("")
-  expect(button("Deal hand").disabled).toBe(false)
+  const deal = button("Deal hand")
+  expect(deal.previousElementSibling).toBe(screen.getByText("Table settings").closest(".panel"))
+  expect(deal.form).toBeTruthy()
+  expect(deal.disabled).toBe(false)
   click("As")
   expect(button("Deal hand").disabled).toBe(true)
   click("Ah")

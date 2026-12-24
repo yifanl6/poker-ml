@@ -13,7 +13,7 @@ export function PracticeHeader({ small, big, number, mode, children }) {
           NL Hold’em · {fmt(+small)} / {fmt(+big)} · <span>{number ? "Hand #" + number : "6-max"}</span>
           {mode && " · " + tableModes[mode][0]}
         </div>
-        <div className="tools">{children}</div>
+        {children && <div className="tools">{children}</div>}
       </div>
     </div>
   )
