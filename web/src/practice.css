@@ -171,332 +171,36 @@ main.practice {
   color: var(--mint);
   background: #1c3434;
 }
-.arena {
-  display: grid;
-  place-items: center;
-  padding: 88px 0 42px;
+.liveSpace > .stage {
+  align-self: center;
 }
-.oval {
-  width: 82%;
-  height: clamp(315px, 51cqw, 468px);
-  position: relative;
-  border-radius: 999px;
-  background: #1b2430;
-  border: 1px solid #354441;
-  box-shadow: 0 14px 30px #04090e30;
+.liveSpace .streetBar {
+  padding: 12px 16px 0;
+  min-width: 0;
 }
-.cloth,
-.cloth:after {
+.takeSeat {
   position: absolute;
-  inset: clamp(10px, 1.75cqw, 18px);
+  inset: 0;
   border-radius: inherit;
-  border: 1px solid #1d5847;
 }
-.cloth {
-  background: radial-gradient(ellipse at center, #134633, #0b3328 78%);
-  box-shadow: inset 0 0 34px #001f1944;
+.takeSeat:hover,
+.takeSeat[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--mint);
 }
-.cloth:after {
-  content: "";
-  border-color: #17503f;
-}
-.community {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  --cardw: clamp(34px, 6.7cqw, 65px);
-  --cardh: calc(var(--cardw) * 1.42);
-}
-.sharedCards {
-  display: flex;
-  gap: clamp(4px, 1cqw, 10px);
-}
-.potCount,
-.feltBrand,
-.committed {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  white-space: nowrap;
-}
-.potCount,
-.committed {
-  border-radius: 50px;
-  padding: 4px 10px;
-  background: #0b111a;
-  color: var(--soft);
-  font: 500 11.5px var(--mono);
-  gap: 6px;
-  border: 1px solid #32473f;
-}
-.potCount {
-  bottom: calc(100% + 12px);
-}
-.potCount svg {
-  width: 17px;
-  height: 17px;
-}
-.potCount svg + svg {
-  margin-left: -13px;
-}
-.potCount b {
-  color: var(--lilac);
-}
-.feltBrand {
-  top: calc(100% + 13px);
-  color: #328166;
-  font-size: 9px;
-  letter-spacing: 3px;
-  font-weight: 700;
-}
-.streetSlot {
-  width: var(--cardw);
-  height: var(--cardh);
-  background: #071f1e99;
-  border: 1px dashed #2c7058;
-  border-radius: 5px;
-  display: grid;
-  place-items: center;
-  font: 500 11px var(--mono);
-  color: #99c3b4;
-}
-.oval .card {
-  border-radius: 5px;
-  color: #101626;
-  background: #fafbff;
-  box-shadow: 0 2px 3px #04171055;
-  display: flex;
-  align-items: stretch;
-  justify-content: space-between;
-  padding: calc(var(--cardw) * 0.12);
-}
-.oval .card.red {
-  color: #e3202a;
-}
-.oval .card b {
-  font-size: calc(var(--cardw) * 0.29);
-  text-align: left;
-}
-.oval .card span {
-  text-align: center;
-}
-.sharedCards .card:not(:has(~ .card)) {
-  outline: 1.5px solid var(--mint);
-}
-.chair {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  width: clamp(121px, 21.5cqw, 182px);
-}
-.oval .spot3,
-.oval .spot0 {
-  left: 50%;
-}
-.oval .spot3 {
-  top: 4%;
-}
-.oval .spot0 {
-  top: 98%;
-}
-.oval .spot1,
-.oval .spot2 {
-  left: 9%;
-}
-.oval .spot4,
-.oval .spot5 {
-  left: 91%;
-}
-.oval .spot2,
-.oval .spot4 {
-  top: 20%;
-}
-.oval .spot1,
-.oval .spot5 {
-  top: 84%;
-}
-.nameplate {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 9px;
-  width: 100%;
-  padding: 6px 10px;
-  border: 1px solid #3b4946;
-  border-radius: 10px;
-  text-align: left;
-  background: #1b212d;
-  box-shadow: 0 4px 8px #030e1326;
-}
-button.nameplate:hover {
-  border-color: var(--mint);
-  background: #192d30;
-}
-.nameplate .avatar {
-  height: auto;
-  aspect-ratio: 1;
-  width: clamp(28px, 4.2cqw, 39px);
-  box-shadow: 0 0 0 1px #e1fffe38;
-}
-.chairData {
-  min-width: 0;
-  display: grid;
-  gap: 3px;
-  flex: 1;
-}
-.chairData > span {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  white-space: nowrap;
-  line-height: 1.22;
-}
-.chairData b {
-  font-size: clamp(11.5px, 1.65cqw, 14px);
-  text-overflow: ellipsis;
-  overflow: hidden;
-}
-.chairData em {
-  margin-left: 5px;
-  border-radius: 4px;
-  color: #c7d2d0;
-  background: #303741;
-  font:
-    700 10px "DM Sans Variable",
-    sans-serif;
-  padding: 0 4px;
-}
-.chairData em.BB,
-.chairData em.SB {
-  color: var(--lilac);
-  background: #343754;
-}
-.chairData > span + span {
-  font: 500 clamp(10px, 1.45cqw, 12px) var(--mono);
-  color: var(--soft);
-}
-.chairStatus {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.chairStatus:before {
-  content: " · ";
-  white-space: pre;
-}
-.chairStatus.foldLabel {
-  position: static;
-  transform: none;
-  color: inherit;
-  font: inherit;
-  text-shadow: none;
-  letter-spacing: inherit;
-}
-.chair.out .nameplate {
-  background: #0a1018;
-  color: var(--soft);
-}
-.chair.out .avatar {
-  filter: grayscale(1) brightness(0.65);
-}
-.chair.onTurn .nameplate,
-.previewGrid .chair.hero .nameplate {
-  border-color: var(--mint);
-  box-shadow:
-    0 0 0 0.5px var(--mint),
-    0 0 20px #35d6a21c;
-}
-.chair.hero em {
-  background: #15473f;
-  color: var(--mint);
-}
-.chair.hero .avatar {
-  box-shadow: 0 0 0 1px var(--mint);
-}
-.chair.hero .chairData > span + span {
-  color: var(--lilac);
-}
-.dealer {
-  position: absolute;
-  left: calc(100% + 8px);
-  top: 50%;
-  transform: translateY(-50%);
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  width: 22px;
-  height: 22px;
-  font-size: 11px;
-  font-weight: 800;
-  color: #171936;
-  background: var(--lilac);
-}
-.spot4 .dealer,
-.spot5 .dealer {
-  left: auto;
-  right: calc(100% + 8px);
-}
-.pocket {
-  position: absolute;
-  bottom: calc(100% + 5px);
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  --cardw: clamp(26px, 4cqw, 36px);
-  --cardh: calc(var(--cardw) * 1.43);
-}
-.pocket > *:first-child {
-  transform: rotate(-7deg);
-  margin-right: -3px;
-}
-.pocket > *:last-child {
-  transform: rotate(7deg);
-}
-.pocket i {
-  width: var(--cardw);
-  height: var(--cardh);
-  border: 1px solid #475052;
-  border-radius: 4px;
-  background: repeating-linear-gradient(45deg, #363b53 0 2px, #181e2b 2px 6px);
-  box-shadow: inset 0 0 0 2px #1e2430;
-}
-.committed {
-  padding: 2px 5px;
-  gap: 4px;
-  font-size: 10px;
-  background: #071f1dc9;
-  top: calc(100% + 5px);
-}
-.spot0 .committed {
-  top: 50%;
-  left: auto;
-  right: calc(100% + 8px);
-  transform: translateY(-50%);
-}
-.spot1 .committed,
-.spot5 .committed {
-  top: 50%;
-  left: calc(100% + 6px);
-  transform: translateY(-50%);
-}
-.spot5 .committed {
-  left: auto;
-  right: calc(100% + 6px);
-}
-.oval .spot1:has(.committed) .dealer,
-.oval .spot5:has(.committed) .dealer {
-  top: 0;
+@media (min-width: 921px) {
+  .previewGrid .liveSpace {
+    align-self: start;
+    min-height: calc(100svh - 146px);
+    position: sticky;
+    top: 16px;
+  }
 }
 .liveSpace .moveRow,
 .seatHint {
   background: none;
   border-radius: 0;
   border-top: 1px solid var(--line);
-  padding: 12px 0 2px;
+  padding: 12px clamp(8px, 2cqw, 18px);
   min-height: 58px;
   font-size: 13px;
 }
@@ -792,12 +496,8 @@ button.nameplate:hover {
   }
 }
 @container (max-width:650px) {
-  .nameplate {
-    gap: 5px;
-    padding: 6px;
-  }
-  .chairData em {
-    font-size: 9px;
+  .liveSpace .seat:not(.spot0) .avatar {
+    display: none;
   }
   .liveSpace .moveBtns button {
     padding: 0 9px;
@@ -893,7 +593,7 @@ button.nameplate:hover {
   .liveSpace .moveRow {
     flex-wrap: wrap;
     gap: 9px;
-    padding: 10px 0;
+    padding: 10px;
   }
   .liveSpace .acting {
     width: 100%;
@@ -922,111 +622,14 @@ button.nameplate:hover {
     font-size: 10px;
     padding: 3px 5px;
   }
-  .arena {
-    padding: 70px 0 34px;
-  }
-  .oval {
-    width: 91%;
-    height: 346px;
-  }
-  .oval .spot2,
-  .oval .spot4 {
-    top: 20%;
-  }
-  .oval .spot1,
-  .oval .spot5 {
-    top: 82%;
-  }
-  .oval .spot1,
-  .oval .spot2 {
-    left: 13%;
-  }
-  .oval .spot4,
-  .oval .spot5 {
-    left: 87%;
-  }
-  .chair {
-    width: clamp(95px, 30cqw, 120px);
-  }
-  .chair .nameplate {
-    padding: 5px;
-    gap: 4px;
-  }
-  .chair .avatar {
-    width: 22px;
-  }
-  .chairData b {
-    font-size: 11px;
-  }
-  .chairData em {
-    font-size: 9px;
-    padding: 1px 3px;
-    margin-left: 3px;
-  }
-  .chairData > span + span {
-    font-size: 9px;
-  }
-  .chair .pocket {
-    --cardw: 23px;
-  }
-  .chair .dealer {
-    height: 17px;
-    width: 17px;
-    font-size: 9px;
-  }
-  .community {
-    --cardw: clamp(33px, 10cqw, 44px);
-  }
-  .potCount {
-    bottom: calc(100% + 8px);
-    font-size: 11px;
-    padding: 2px 7px;
-  }
-  .feltBrand {
-    top: calc(100% + 7px);
-    font-size: 7px;
-  }
-  .spot0 .committed {
-    top: calc(100% + 4px);
-    left: 50%;
-    right: auto;
-    transform: translateX(-50%);
-  }
-  .committed {
-    font-size: 9px;
-  }
   .seatHint {
     font-size: 11px;
     min-height: 42px;
   }
 }
 @container (max-width:405px) {
-  .chair .avatar {
-    display: none;
-  }
-  .chairData > span + span {
-    font-size: 10px;
-  }
-  .nameplate .chairData > span {
-    justify-content: center;
-  }
-  .oval .spot3 {
-    top: 2%;
-  }
-  .oval .spot0 {
-    top: 100%;
-  }
-  .chair .committed {
-    top: calc(100% + 4px);
-    left: 50%;
-    right: auto;
-    transform: translateX(-50%);
-  }
-  .chair.spot0 .committed {
-    top: 50%;
-    right: calc(100% + 4px);
-    left: auto;
-    transform: translateY(-50%);
+  .liveSpace .streetBar {
+    padding: 10px 8px 0;
   }
   .liveSpace .moveBtns button {
     font-size: 11px;
@@ -1056,15 +659,6 @@ button.nameplate:hover {
   }
   .forecast {
     margin-top: 6px;
-  }
-  .arena {
-    padding: 78px 0 36px;
-  }
-  .oval {
-    height: clamp(315px, 48cqw, 52vh);
-  }
-  .equityPair {
-    margin-top: 8px;
   }
   .practice .playSetup {
     gap: 11px;
@@ -1121,7 +715,7 @@ button.nameplate:hover {
 .opponentSetup details p {
   margin: 8px 0 0;
 }
-.chairData .botStyle {
+.identity .botStyle {
   color: var(--lilac);
   font-size: clamp(9px, 1.4cqw, 11px);
   font-weight: 600;

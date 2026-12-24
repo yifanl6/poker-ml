@@ -1,5 +1,5 @@
 import React, { useState } from "react"
-import { Chip, Card, Portrait } from "./Table"
+import { Card } from "./Table"
 import { personalities, tableModes } from "./opponents"
 import { Blinds } from "./Review"
 import { fmt, pct, pretty, seats } from "./hands"
@@ -14,116 +14,6 @@ export function PracticeHeader({ small, big, number, mode, children }) {
           {mode && " · " + tableModes[mode][0]}
         </div>
         <div className="tools">{children}</div>
-      </div>
-    </div>
-  )
-}
-
-function Chair({ p, index, game, choose }) {
-  const s = game.state
-  const hero = p.seat === s.hero
-  const turn = p.seat === s.actor
-  const bot = seats.filter((seat) => seat !== s.hero).indexOf(p.seat)
-  const style = personalities[game.bot_personalities?.[p.seat]]
-  const cards = hero ? s.hero_cards : s.result?.shown[p.seat]?.cards
-  const status = choose
-    ? hero
-      ? "You"
-      : "Bot"
-    : p.folded
-      ? "Folded"
-      : p.all_in
-        ? "All-in"
-        : turn
-          ? "Turn"
-          : s.result?.awards[index]
-            ? "Paid"
-            : p.last_action && !p.last_action.includes("blind")
-              ? pretty(p.last_action)
-              : "In hand"
-  const Tag = choose ? "button" : "div"
-  return (
-    <div
-      className={[
-        "chair",
-        "spot" + ((index + 1) % 6),
-        hero ? "hero" : "",
-        turn ? "onTurn" : "",
-        p.folded ? "out" : "",
-      ].join(" ")}
-    >
-      {!p.folded && (!choose || hero) && (
-        <div className="pocket">
-          {[0, 1].map((i) => (cards?.[i] ? <Card key={i} code={cards[i]} /> : <i key={i} />))}
-        </div>
-      )}
-      <Tag
-        className="nameplate"
-        {...(choose
-          ? { type: "button", "aria-label": "Take seat " + (index + 1), onClick: () => choose(p.seat) }
-          : {})}
-      >
-        <Portrait id={hero ? 5 : bot} />
-        <span className="chairData">
-          <span>
-            <b title={game.names[p.seat]}>{game.names[p.seat]}</b>
-            <em className={p.position}>{p.position}</em>
-          </span>
-          <span>
-            <span>{fmt(p.stack)}</span>
-            <span className={p.folded ? "chairStatus foldLabel" : "chairStatus"}>{status}</span>
-          </span>
-          {style && (
-            <small className="botStyle" title={style[1]}>
-              {style[0]}
-            </small>
-          )}
-          {!hero && game.table_mode === "hidden" && <small className="botStyle">Hidden</small>}
-        </span>
-      </Tag>
-      {p.position === "BTN" && (
-        <span className="dealer" title="Dealer">
-          D
-        </span>
-      )}
-      {p.street_commitment > 0 && (
-        <span className="committed">
-          <Chip size={13} color="#bdbbff" />
-          {fmt(p.street_commitment)}
-        </span>
-      )}
-    </div>
-  )
-}
-
-export function PracticeTable({ game, choose }) {
-  const s = game.state
-  return (
-    <div className="arena">
-      <div className="oval" aria-label="Six-seat poker table">
-        <div className="cloth" />
-        <div className="community">
-          <div className="potCount">
-            <Chip color="#50e8b5" />
-            <Chip color="#c1baff" />
-            {s.result ? "Paid" : "Pot"} <b>{fmt(s.result?.total ?? s.pot)}</b>
-          </div>
-          <div className="sharedCards">
-            {["", "FLOP", "", "TRN", "RIV"].map((label, i) =>
-              s.board[i] ? (
-                <Card key={i} code={s.board[i]} />
-              ) : (
-                <span className="streetSlot" key={i}>
-                  {label}
-                </span>
-              ),
-            )}
-          </div>
-          <div className="feltBrand">RIVERLENS</div>
-        </div>
-        {s.players.map((p, i) => (
-          <Chair key={p.seat} p={p} index={i} game={game} choose={choose} />
-        ))}
       </div>
     </div>
   )

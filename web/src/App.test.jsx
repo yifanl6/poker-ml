@@ -57,6 +57,13 @@ it("keeps saved titles and distinguishes recorded lines from edited hands", () =
   }
 })
 
+function checkBoard() {
+  const table = screen.getByLabelText("Six-seat poker table")
+  expect(table.querySelector(".rail .felt")).toBeTruthy()
+  expect(table.querySelectorAll(".centerBoard .board .card")).toHaveLength(5)
+  expect(table.querySelectorAll(".seat .badge")).toHaveLength(6)
+}
+
 live("shows the Pluribus study and opens the named blind battle", async () => {
   render(<App />)
   click("Chasing Hearts on the Button")
@@ -66,6 +73,7 @@ live("shows the Pluribus study and opens the named blind battle", async () => {
   click(/Blind vs. Blind with Pluribus/)
   expect(screen.getByText("Recorded hand · 2019 Pluribus study")).toBeTruthy()
   await screen.findByText("Your action")
+  checkBoard()
   expect(screen.getByText("Pluribus", { selector: ".identity strong" })).toBeTruthy()
   click("Save hand")
   expect(screen.getByLabelText("Hand name").value).toBe("Blind vs. Blind with Pluribus")
@@ -229,6 +237,7 @@ live("plays a custom hand, resumes the same turn, pays out and rotates blinds", 
   expect(screen.getByText(/Big blind 7 · Maya/)).toBeTruthy()
   expect(screen.getByText("Yifan · Seat 3 · UTG")).toBeTruthy()
   expect(screen.getByText("39")).toBeTruthy()
+  checkBoard()
   expect(document.querySelector(".spot3.hero")).toBeTruthy()
   expect(button("Call 7")).toBeTruthy()
   click("New table")
@@ -393,6 +402,7 @@ it("offers all five table modes and previews each custom personality by bot", ()
   vi.stubGlobal("fetch", async () => ({ ok: true, json: async () => [] }))
   render(<App />)
   const mode = screen.getByLabelText("Table mode")
+  checkBoard()
   expect(mode.value).toBe("mixed")
   expect(Array.from(mode.options, (o) => o.text)).toEqual([
     "Mixed",
@@ -407,6 +417,7 @@ it("offers all five table modes and previews each custom personality by bot", ()
   expect(alex.options).toHaveLength(6)
   fireEvent.change(alex, { target: { value: "maniac" } })
   click("Take seat 1")
+  expect(button("Take seat 1").getAttribute("aria-pressed")).toBe("true")
   expect(document.querySelector(".spot2 .botStyle").textContent).toBe("Maniac")
   fireEvent.change(mode, { target: { value: "hidden" } })
   expect(screen.queryByLabelText("Alex personality")).toBeNull()

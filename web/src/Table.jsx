@@ -1,4 +1,5 @@
 import React from "react"
+import { personalities } from "./opponents"
 import { fmt, seats, suits, nameOf } from "./hands"
 
 export function Card({ code, small = false }) {
@@ -128,10 +129,13 @@ export function Portrait({ id }) {
     </svg>
   )
 }
-function Seat({ player: p, state: s, game, spot }) {
+function Seat({ player: p, state: s, game, spot, choose }) {
   const hero = p.seat === s.hero,
     turn = s.actor === p.seat
   const cards = hero ? s.hero_cards : s.result?.shown[p.seat]?.cards
+  const style = personalities[game.bot_personalities?.[p.seat]]
+  const hidden = !hero && game.table_mode === "hidden"
+  const name = nameOf(game, p.seat)
   const bot = game.names ? seats.filter((seat) => seat !== s.hero).indexOf(p.seat) : spot - 1
   return (
     <div
@@ -143,28 +147,35 @@ function Seat({ player: p, state: s, game, spot }) {
         p.folded ? "folded" : "",
       ].join(" ")}
     >
-      {!p.folded && (
-        <div className={"hole " + (cards ? "face" : "back")}>
-          {cards ? (
-            cards.map((c) => <Card key={c} code={c} />)
-          ) : (
-            <>
-              <i />
-              <i />
-            </>
-          )}
+      {!p.folded && (!choose || hero) && (
+        <div className={"hole " + (cards?.length ? "face" : "back")}>
+          {[0, 1].map((i) => (cards?.[i] ? <Card key={i} code={cards[i]} /> : <i key={i} />))}
         </div>
       )}
       <div className="badge">
         <Portrait id={hero ? 5 : bot} />
         <div className="identity">
-          <strong>{nameOf(game, p.seat)}</strong>
+          <strong title={name}>{name}</strong>
           <div>
             <Chip size={13} />
             {fmt(p.stack)}
           </div>
+          {(style || hidden) && (
+            <small className="botStyle" title={hidden ? undefined : style[1]}>
+              {hidden ? "Hidden" : style[0]}
+            </small>
+          )}
         </div>
         <span className={"position " + p.position}>{p.position}</span>
+        {choose && (
+          <button
+            type="button"
+            className="takeSeat"
+            aria-label={"Take seat " + (seats.indexOf(p.seat) + 1)}
+            aria-pressed={hero}
+            onClick={() => choose(p.seat)}
+          />
+        )}
         {p.position === "BTN" && <span className="buttonChip">D</span>}
       </div>
       {p.folded ? (
@@ -173,11 +184,13 @@ function Seat({ player: p, state: s, game, spot }) {
         <div className="turnLabel">{hero ? "Your turn" : "To act"}</div>
       ) : p.all_in ? (
         <div className="turnLabel">All-in</div>
+      ) : s.result?.awards[seats.indexOf(p.seat)] ? (
+        <div className="turnLabel">Paid</div>
       ) : null}
     </div>
   )
 }
-export function PokerTable({ state: s, game }) {
+export function PokerTable({ state: s, game, choose }) {
   const heroIndex = seats.indexOf(s.hero)
   return (
     <div className="stage" aria-label="Six-seat poker table">
@@ -188,7 +201,7 @@ export function PokerTable({ state: s, game }) {
       </div>
       <div className="centerBoard">
         <div className="pot">
-          <Stack /> Pot <strong>{fmt(s.pot)}</strong>
+          <Stack /> {s.result ? "Paid" : "Pot"} <strong>{fmt(s.result?.total ?? s.pot)}</strong>
         </div>
         <div className="board">
           {Array.from({ length: 5 }, (_, i) => (
@@ -201,7 +214,7 @@ export function PokerTable({ state: s, game }) {
         const spot = game.names ? (i + 1) % 6 : (i - heroIndex + 6) % 6
         return (
           <React.Fragment key={p.seat}>
-            <Seat player={p} state={s} game={game} spot={spot} />
+            <Seat player={p} state={s} game={game} spot={spot} choose={choose} />
             {p.street_commitment > 0 && (
               <div className={"stake stake" + spot}>
                 <Chip color="#ff776d" size={15} />

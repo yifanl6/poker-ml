@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from "react"
 import { Moves } from "./Controls"
-import { CardPicker } from "./Table"
+import { CardPicker, PokerTable } from "./Table"
 import { History, Pause, Play, Plus, Square, Shuffle } from "lucide-react"
-import { PracticeHeader, PracticeTable, Insights } from "./PracticeTable"
+import { PracticeHeader, Insights } from "./PracticeTable"
 import { personalities, tableModes } from "./opponents"
 import "./practice.css"
 import { Modal } from "./Modal"
@@ -79,11 +79,11 @@ function Setup({ start, busy, cancel, initial, ended }) {
         </button>
       </PracticeHeader>
       <div className="practiceGrid previewGrid">
-        <div className="liveSpace">
+        <div className="liveSpace panel playingArea">
           <div className="streetBar">
             <span>Table preview</span> You and five bots
           </div>
-          <PracticeTable game={preview} choose={setSeat} />
+          <PokerTable game={preview} state={preview.state} choose={setSeat} />
           <div className="seatHint">
             <span className="spark" />
             {seat
@@ -270,7 +270,7 @@ function LiveTable({ game, step, busy, change, end }) {
         </button>
       </PracticeHeader>
       <div className="practiceGrid">
-        <div className="liveSpace">
+        <div className="liveSpace panel playingArea">
           <div className="streetBar">
             <span>
               {pretty(s.street)} · {s.players.filter((p) => !p.folded).length} active
@@ -292,7 +292,7 @@ function LiveTable({ game, step, busy, change, end }) {
               </button>
             )}
           </div>
-          <PracticeTable game={game} />
+          <PokerTable game={game} state={s} />
           {paused ? (
             <div className="moveRow" role="status">
               <strong>Game paused</strong>
