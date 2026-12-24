@@ -52,7 +52,7 @@ Treat action values as a sensitivity exercise. After your bet or raise, each opp
 - **Try another line** by folding, checking, calling, betting or raising for the current seat. Original restores the recording. Choose New hand to pick hero's seat and cards and enter a hand manually.
 - **Saved hands** restores the recorded public events, hero's cards and playback position. Saving creates a new copy in local PostgreSQL. Deletion requires confirmation.
 - **Analysis** shows current lead, showdown share, likely opponent holdings, legal action values and support limits at hero's postflop decisions. Open Simulation settings to change hero's response to more aggression. Hidden opponent cards stay private.
-- **Research** compares model performance and calibration on development families. Switch to Strategy simulation to explore three hypothetical defenders. Simulated gains are conditional on assumptions. They cannot establish actual profitability.
+- **Research** walks through a recorded river, logistic regression, XGBoost, PyTorch, GRU optimization and validation. Switch targets to compare forecasting a bet with estimating who leads. Choose a depth, inspect a fold or drag the epoch slider. The notebook links open the original experiments on GitHub. Switch to Strategy simulation to explore three hypothetical defenders. Simulated gains are conditional on assumptions. They cannot establish actual profitability.
 
 ## Development and verification
 
@@ -68,7 +68,7 @@ The Vite dev server proxies API requests to port 8000. The live React tests run 
 
 ## Research notebooks
 
-See the [research checklist](RESEARCH_CHECKLIST.md) for all six phases and the [API guide](API.md) for input formats and scope. Use the project's virtual environment as the Jupyter kernel. Reproduce the research with the source data below. Rebuild the dashboard artifact with `.venv/bin/python -m src.dashboard_data` after generating the development tables in Notebooks 17, 22, 23 and 25.
+See the [research checklist](RESEARCH_CHECKLIST.md) for all six phases and the [API guide](API.md) for input formats and scope. Use the project's virtual environment as the Jupyter kernel. Reproduce the research with the source data below. Rebuild the dashboard artifact with `.venv/bin/python -m src.dashboard_data` after generating the development tables from Notebooks 08, 09 (XGBoost), 12, 13, 13b, 14, 17, 22, 23 and 25.
 
 ## Replay a hand in Python
 

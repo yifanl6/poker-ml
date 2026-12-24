@@ -17,7 +17,7 @@ Open the [interactive API documentation](http://127.0.0.1:8000/docs) to try the 
 | --- | --- |
 | `GET /health` | Model counts, device, saved-hand availability, simulation mode and bundle fingerprint |
 | `GET /metrics` | Prometheus counters, latency histograms, in-flight requests and model fingerprint |
-| `GET /v1/research` | Development metrics, calibration bins, confidence intervals and synthetic strategies |
+| `GET /v1/research` | Development metrics, calibration bins, confidence intervals, synthetic strategies and the research guide with aggregate scores and learning curves |
 | `GET /v1/hands` | Local saved replays, newest first |
 | `POST /v1/hands` | Save a title, validated hand, cursor and optional source label |
 | `DELETE /v1/hands/{id}` | Remove a saved copy by UUID |

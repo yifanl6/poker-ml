@@ -183,7 +183,10 @@ function LibraryView({ saved, load, remove, unavailable }) {
 }
 
 const routes = { Play: "#play", Replay: "#replay", Research: "#research", "Saved hands": "#saved" }
-const currentPage = () => Object.keys(routes).find((p) => routes[p] === window.location.hash) || "Replay"
+const currentPage = () =>
+  window.location.hash.startsWith("#research/")
+    ? "Research"
+    : Object.keys(routes).find((p) => routes[p] === window.location.hash) || "Replay"
 
 function App() {
   const [page, setPage] = useState(currentPage),
@@ -515,7 +518,23 @@ function App() {
           </p>
         </Modal>
       )}
-      {modal === "help" && page !== "Play" && (
+      {modal === "help" && page === "Research" && (
+        <Modal title="Reading the research notebook" close={close}>
+          <p>
+            Choose Opponent bets to forecast the next action, or Hero ahead to estimate who leads after
+            the bet. The same choice applies across the chapters.
+          </p>
+          <p>
+            Select a feature set or tree depth to explore its results. In GRU optimization, choose a fold
+            and move the epoch slider to follow training.
+          </p>
+          <p>
+            Use Final comparison to explore calibration. Notebook links open the original experiments on
+            GitHub. Strategy simulation is a separate exercise with hypothetical defenders.
+          </p>
+        </Modal>
+      )}
+      {modal === "help" && page !== "Play" && page !== "Research" && (
         <Modal title="Replay a hand" close={close}>
           <p>
             Use the left and right arrow keys to step through a hand. Press Space to play or pause. Click

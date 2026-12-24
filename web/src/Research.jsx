@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react"
 import { FlaskConical } from "lucide-react"
+import { ResearchGuide } from "./ResearchGuide"
 import { fmt, pct, request } from "./hands"
 
 const name = (s) =>
@@ -69,9 +70,8 @@ function Calibration({ bins }) {
     </section>
   )
 }
-function Validation({ data }) {
-  const [target, setTarget] = useState("target_bet"),
-    [model, setModel] = useState("GRU")
+function Validation({ data, target }) {
+  const [model, setModel] = useState("GRU")
   const scores = data.scores.filter((d) => d.target === target),
     chosen = scores.find((d) => d.model === model)
   const gains = data.gains.find(
@@ -79,23 +79,6 @@ function Validation({ data }) {
   )
   return (
     <>
-      <div className="switcher">
-        {[
-          ["target_bet", "Opponent bets"],
-          ["target_ahead", "Hero ahead"],
-        ].map(([k, v]) => (
-          <button
-            key={k}
-            className={target === k ? "active" : ""}
-            onClick={() => {
-              setTarget(k)
-              setModel("GRU")
-            }}
-          >
-            {v}
-          </button>
-        ))}
-      </div>
       <div className="stats">
         {[
           ["Decisions", fmt(chosen.n)],
@@ -113,7 +96,7 @@ function Validation({ data }) {
       <div className="reports">
         <section className="panel report">
           <h2>Model comparison</h2>
-          <p>Select a model to inspect its held-out calibration.</p>
+          <p>Out-of-fold scores · {target === "target_bet" ? "Opponent bets" : "Hero ahead"}</p>
           <div className="modelGrid">
             <b>Model</b>
             <b>AUC ↑</b>
@@ -124,6 +107,7 @@ function Validation({ data }) {
             <button
               key={d.model}
               className={"modelGrid " + (model === d.model ? "active" : "")}
+              aria-pressed={model === d.model}
               onClick={() => setModel(d.model)}
             >
               <strong>{name(d.model)}</strong>
@@ -133,8 +117,9 @@ function Validation({ data }) {
             </button>
           ))}
           <p className="finding">
-            GRU log loss reduction against XGBoost <b>{gains.gain.toFixed(4)}</b>. The paired 95%
-            interval is {gains.low.toFixed(4)} to {gains.high.toFixed(4)}.{" "}
+            GRU log loss reduction against depth {gains.control[3]} XGBoost{" "}
+            <b>{gains.gain.toFixed(4)}</b>. The paired 95% interval is {gains.low.toFixed(4)} to{" "}
+            {gains.high.toFixed(4)}.{" "}
             {gains.low < 0 ? "The gain remains uncertain." : "All values in the interval favor the GRU."}
           </p>
         </section>
@@ -253,15 +238,24 @@ export function Research() {
   return (
     <main className="research">
       <div className="heading">
-        <h1>Research dashboard</h1>
+        <h1>{tab ? "Strategy simulation" : "Research notebook"}</h1>
         <button className="secondary" onClick={() => setTab(!tab)}>
           <FlaskConical />
-          {tab ? "Model validation" : "Strategy simulation"}
+          {tab ? "Research notebook" : "Strategy simulation"}
         </button>
       </div>
-      <p>57 development families · 5 grouped folds · 10 reserved families excluded</p>
-      {error ||
-        (!data ? "Loading results…" : tab ? <Strategy data={data} /> : <Validation data={data} />)}
+      {tab && <p>Development results · 57 recording families · Synthetic river decisions</p>}
+      {error ? (
+        <p role="alert">{error}</p>
+      ) : !data ? (
+        <p role="status">Loading results…</p>
+      ) : tab ? (
+        <Strategy data={data} />
+      ) : (
+        <ResearchGuide data={data}>
+          {(target) => <Validation key={target} target={target} data={data} />}
+        </ResearchGuide>
+      )}
     </main>
   )
 }

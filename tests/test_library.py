@@ -26,6 +26,24 @@ class LibraryTests(IsolatedAsyncioTestCase):
                     {r["target"] for r in result["calibration"]}, {"target_bet", "target_ahead"}
                 )
 
+                for target, guide in result["guide"].items():
+                    scores = guide["scores"]
+                    self.assertEqual(sum(m.startswith("XGB") for m in scores), 16)
+                    self.assertEqual(sum(m.startswith("LR_") for m in scores), 4)
+                    for row in result["scores"]:
+                        if row["target"] == target:
+                            for metric in ("auc", "log_loss", "brier"):
+                                self.assertAlmostEqual(row[metric], scores[row["model"]][metric], places=6)
+                    self.assertEqual([f["fold"] for f in guide["folds"]], [1, 2, 3, 4, 5])
+                    for fold in guide["folds"]:
+                        self.assertIn(fold["selected"], fold["losses"])
+                        self.assertEqual(len(fold["train"]), len(fold["validation"]))
+                        self.assertEqual(fold["validation"][fold["best"]-1], min(fold["validation"]))
+                    self.assertAlmostEqual(guide["tuning"]["gain"],
+                        scores["GRU"]["log_loss"] - scores["tuned"]["log_loss"])
+                    self.assertAlmostEqual(guide["order"]["gain"],
+                        scores["shuffled"]["log_loss"] - scores["GRU"]["log_loss"])
+
     @skipUnless(
         find_spec("pgserver"), "Install requirements-local.txt to run a temporary PostgreSQL cluster"
     )
