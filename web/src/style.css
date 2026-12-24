@@ -236,7 +236,17 @@ main {
   gap: 20px;
   margin: 26px 0 21px;
 }
+.replayIdentity {
+  min-width: 0;
+}
+.replaySource {
+  margin-bottom: 4px;
+  color: var(--mint);
+  font-size: 12px;
+  font-weight: 600;
+}
 .handTitle {
+  max-width: 100%;
   min-width: 0;
   gap: 11px;
 }
@@ -1164,11 +1174,25 @@ dialog::backdrop {
   min-width: 0;
   text-align: left;
 }
-.example strong {
-  margin-left: 8px;
+.example {
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+.example:hover {
+  background: var(--hover);
+}
+.example .mini {
+  flex-shrink: 0;
+}
+.example > span:last-child {
+  display: grid;
+  gap: 4px;
+  margin-left: 5px;
 }
 .example small {
-  margin-left: auto;
+  font-weight: 500;
 }
 .savedRow {
   padding: 16px 22px;
@@ -1482,8 +1506,12 @@ dialog::backdrop {
     gap: 8px;
     margin: 18px 0 13px;
   }
-  .handTitle {
-    max-width: 54%;
+  .replayIdentity {
+    width: 100%;
+  }
+  .replayHeading .meta {
+    order: initial;
+    width: auto;
   }
   .handTitle h1 {
     font-size: 20px;
@@ -1736,8 +1764,8 @@ dialog::backdrop {
   }
 }
 @media (max-width: 380px) {
-  .handTitle {
-    max-width: 44%;
+  .replayHeading .meta {
+    width: 100%;
   }
   nav button {
     font-size: 12px;

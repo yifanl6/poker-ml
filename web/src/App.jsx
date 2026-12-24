@@ -12,7 +12,17 @@ import {
   Check,
   RefreshCw,
 } from "lucide-react"
-import { examples, request, pretty, seats, positions, nameOf, describe } from "./hands"
+import {
+  examples,
+  displayTitle,
+  replayOrigin,
+  request,
+  pretty,
+  seats,
+  positions,
+  nameOf,
+  describe,
+} from "./hands"
 import { Moves, Playback } from "./Controls"
 import { Card, PokerTable, CardPicker } from "./Table"
 import { Analysis } from "./Analysis"
@@ -251,7 +261,7 @@ function App() {
   useEffect(() => {
     request("/v1/hands")
       .then((list) => {
-        setSaved(list)
+        setSaved(list.map((item) => ({ ...item, title: displayTitle(item) })))
         setLibraryError("")
       })
       .catch((e) => setLibraryError(e.message))
@@ -344,6 +354,7 @@ function App() {
     }
   }
   const last = describe(game.hand.actions)[game.cursor - 1]
+  const origin = replayOrigin(game)
   return (
     <>
       <header className={page === "Play" ? "practiceNav" : undefined}>
@@ -397,11 +408,19 @@ function App() {
         <LibraryView saved={saved} load={load} remove={remove} unavailable={libraryError} />
       ) : (
         <main>
-          <div className="heading">
-            <button className="handTitle" onClick={() => open("examples")}>
-              <h1>{game.title}</h1>
-              <ChevronDown />
-            </button>
+          <div className="heading replayHeading">
+            <div className="replayIdentity">
+              {origin && <div className="replaySource">{origin} · 2019 Pluribus study</div>}
+              <button
+                className="handTitle"
+                onClick={() => open("examples")}
+                aria-haspopup="dialog"
+                title="Choose a replay"
+              >
+                <h1>{game.title}</h1>
+                <ChevronDown />
+              </button>
+            </div>
             <span className="meta">
               NL Hold’em <i /> 6-max <i /> 50 / 100
             </span>
@@ -518,13 +537,37 @@ function App() {
       )}
       {modal === "examples" && (
         <Modal title="Choose a replay" close={close}>
-          <small>Pluribus · development examples</small>
+          <p>
+            These four hands come from the{" "}
+            <a
+              href="https://www.csd.cs.cmu.edu/news/carnegie-mellon-and-facebook-ai-beats-professionals-in-sixplayer-poker"
+              target="_blank"
+              rel="noreferrer"
+            >
+              2019 Pluribus study
+            </a>
+            . The AI played 10,000 hands against five poker professionals at a time. Each replay follows
+            the cards and betting recorded in the{" "}
+            <a
+              href="https://github.com/uoftcprg/phh-dataset/tree/e01f44652afcbb6052a0af19beb1ed3eda80fea4/data/pluribus"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Poker Hand History dataset
+            </a>
+            .
+          </p>
           {examples.map((e) => (
-            <button key={e.title} className="example" onClick={() => load(e)}>
+            <button key={e.source} className="example" onClick={() => load(e)}>
               <Card code={e.hand.cards.slice(0, 2)} small />
               <Card code={e.hand.cards.slice(2)} small />
-              <strong>{e.title}</strong>
-              <small>{e.hand.actions.length} events</small>
+              <span>
+                <strong>{e.title}</strong>
+                <small>
+                  {e.players[seats.indexOf(e.hand.hero)]} · {positions[seats.indexOf(e.hand.hero)]} ·{" "}
+                  {e.hand.actions.length} events
+                </small>
+              </span>
             </button>
           ))}
         </Modal>

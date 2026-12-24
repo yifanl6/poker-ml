@@ -4,7 +4,7 @@ import { it, expect, afterEach, beforeEach, vi } from "vitest"
 import { configure, render, fireEvent, screen, cleanup, within, waitFor } from "@testing-library/react"
 import App from "./App"
 import { Moves } from "./Controls"
-import { examples, describe } from "./hands"
+import { examples, describe, displayTitle, replayOrigin } from "./hands"
 
 const origin = `http://127.0.0.1:${Number(process.env.TEST_API_PORT || 8000)}`
 const realFetch = globalThis.fetch
@@ -47,6 +47,30 @@ it("maps blinds, prior calls and board markers into the timeline", () => {
   expect(sequence[8].text).toBe("Bet 362")
   expect(sequence[11].text).toBe("Q♥")
 })
+it("keeps saved titles and distinguishes recorded lines from edited hands", () => {
+  for (const game of examples) {
+    expect(replayOrigin({ ...game, cursor: 0 })).toBe("Recorded hand")
+    expect(displayTitle({ ...game, title: "Hand #" + game.source })).toBe(game.title)
+    expect(displayTitle({ ...game, title: "My study notes" })).toBe("My study notes")
+    expect(replayOrigin({ ...game, hand: { ...game.hand, actions: ["p3 cc"] } })).toBe("Your variation")
+    expect(replayOrigin({ ...game, source: null })).toBeNull()
+  }
+})
+
+live("shows the Pluribus study and opens the named blind battle", async () => {
+  render(<App />)
+  click("Chasing Hearts on the Button")
+  const dialog = within(screen.getByRole("dialog"))
+  expect(dialog.getByText(/10,000 hands/)).toBeTruthy()
+  expect(dialog.queryByText(/100_/)).toBeNull()
+  click(/Blind vs. Blind with Pluribus/)
+  expect(screen.getByText("Recorded hand · 2019 Pluribus study")).toBeTruthy()
+  await screen.findByText("Your action")
+  expect(screen.getByText("Pluribus", { selector: ".identity strong" })).toBeTruthy()
+  click("Save hand")
+  expect(screen.getByLabelText("Hand name").value).toBe("Blind vs. Blind with Pluribus")
+})
+
 live("validates all bundled replay cutoffs against the API", async () => {
   for (const g of examples) {
     for (let i = 0; i <= g.hand.actions.length; i++) {
@@ -75,7 +99,9 @@ live("steps back and forward, changes the current branch, then restores it", asy
   fireEvent.change(screen.getByLabelText("Raise to"), { target: { value: "1087" } })
   click("Raise to 1,087")
   await screen.findByText("MrBrown to act")
+  expect(screen.getByText("Your variation · 2019 Pluribus study")).toBeTruthy()
   click("Original")
+  expect(screen.getByText("Recorded hand · 2019 Pluribus study")).toBeTruthy()
   await screen.findByText("Your action")
   click("Action log")
   await screen.findByText("Bet 362")
@@ -87,6 +113,7 @@ live("creates a custom hand, saves to Postgres then reloads with its playhead", 
   click("Ad")
   click("Ks")
   click("Start hand")
+  expect(screen.queryByText(/2019 Pluribus study/)).toBeNull()
   await screen.findByText("Player 3 to act")
   click("Fold")
   await screen.findByText("Player 4 to act")

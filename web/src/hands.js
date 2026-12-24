@@ -4,6 +4,7 @@ const six = ["MrPink", "MrBrown", "Pluribus", "MrBlue", "MrBlonde", "MrWhite"]
 const demos = [
   [
     "100_45",
+    "Chasing Hearts on the Button",
     "p6",
     "Ah8h",
     9,
@@ -12,6 +13,7 @@ const demos = [
   ],
   [
     "100_3",
+    "King-High in a Three-Way Pot",
     "p2",
     "2hKc",
     8,
@@ -20,6 +22,7 @@ const demos = [
   ],
   [
     "100_0",
+    "A River Bet on Paired Sevens",
     "p4",
     "Ah4h",
     14,
@@ -28,6 +31,7 @@ const demos = [
   ],
   [
     "100_11",
+    "Blind vs. Blind with Pluribus",
     "p2",
     "Ah6s",
     16,
@@ -35,17 +39,44 @@ const demos = [
     "p3 f|p4 f|p5 f|p6 f|p1 cc|p2 cc|d db 5d6h2h|p1 cc|p2 cbr 130|p1 cc|d db 3h|p1 cc|p2 cbr 300|p1 cc|d db Js|p1 cc|p2 cc",
   ],
 ]
-export const examples = demos.map(([source, hero, cards, cursor, names, line]) => ({
+export const examples = demos.map(([source, title, hero, cards, cursor, players, line]) => ({
   source,
-  title: "Hand #" + source,
+  title,
+  players,
   hand: { hero, cards, actions: line.split("|") },
   cursor,
 }))
+function recording(game) {
+  return examples.find(
+    (e) =>
+      e.source === game.source && e.hand.hero === game.hand.hero && e.hand.cards === game.hand.cards,
+  )
+}
+
+// Keep the PHH identifier for attribution and existing saves, even on alternate lines.
+export function replayOrigin(game) {
+  const source = recording(game)
+  if (!source) return null
+  const actions = game.hand.actions
+  return source.hand.actions.length === actions.length &&
+    source.hand.actions.every((a, i) => a === actions[i])
+    ? "Recorded hand"
+    : "Your variation"
+}
+
+export function displayTitle(game) {
+  const source = recording(game)
+  const oldTitle = "Hand #" + game.source
+  if (source && (game.title === oldTitle || game.title === oldTitle + " · Variation"))
+    return source.title + game.title.slice(oldTitle.length)
+  return game.title
+}
+
 export function nameOf(game, seat) {
   if (game.names) return game.names[seat]
   if (game.hand.hero === seat) return "Hero"
   const i = seats.indexOf(seat)
-  return demos.find((d) => d[0] === game.source)?.[4][i] || "Player " + (i + 1)
+  return recording(game)?.players[i] || "Player " + (i + 1)
 }
 export const fmt = (n) => n.toLocaleString("en-US")
 export const pct = (n) => (100 * n).toFixed(1) + "%"
