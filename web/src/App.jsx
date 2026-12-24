@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react"
 import {
   Gamepad2,
+  FlaskConical,
   Bookmark,
   Plus,
   ChartNoAxesCombined,
@@ -31,6 +32,7 @@ import { Modal } from "./Modal"
 import { Glossary, GlossaryContext, Term } from "./Glossary"
 import { Review } from "./Review"
 import { PlayPage } from "./Play"
+import { Sandbox } from "./Sandbox"
 import { Research } from "./Research"
 
 function Deck({ state, deal, confirm }) {
@@ -184,7 +186,13 @@ function LibraryView({ saved, load, remove, unavailable }) {
   )
 }
 
-const routes = { Play: "#play", Replay: "#replay", Research: "#research", "Saved hands": "#saved" }
+const routes = {
+  Play: "#play",
+  Sandbox: "#sandbox",
+  Replay: "#replay",
+  Research: "#research",
+  "Saved hands": "#saved",
+}
 const currentPage = () =>
   window.location.hash.startsWith("#research/")
     ? "Research"
@@ -382,6 +390,7 @@ function App() {
           <nav>
             {[
               ["Play", Gamepad2],
+              ["Sandbox", FlaskConical],
               ["Replay", Layers],
               ["Saved hands", Bookmark],
               ["Research", ChartNoAxesCombined],
@@ -409,6 +418,8 @@ function App() {
       </header>
       {page === "Play" ? (
         <PlayPage />
+      ) : page === "Sandbox" ? (
+        <Sandbox replay={game} />
       ) : page === "Research" ? (
         <Research />
       ) : page === "Saved hands" ? (
@@ -541,7 +552,24 @@ function App() {
           </p>
         </Modal>
       )}
-      {modal === "help" && page !== "Play" && page !== "Research" && (
+      {modal === "help" && page === "Sandbox" && (
+        <Modal title="Explore a scenario" close={close}>
+          <p>
+            Play follows a game against bots. Sandbox lets you pick a starting hand and board, then
+            change one thing at a time. Every player stays until showdown.
+          </p>
+          <p>
+            Choose cards for each opponent or leave them random. Random hands come from the remaining
+            deck, without using betting history. Use Replay to copy only the visible board, your cards
+            and the number of opponents at the current step.
+          </p>
+          <p>
+            Pin a result, then try a different turn or river. The difference is in percentage points. A
+            split counts only your share of the pot toward equity.
+          </p>
+        </Modal>
+      )}
+      {modal === "help" && (page === "Replay" || page === "Saved hands") && (
         <Modal title="Replay a hand" close={close}>
           <p>
             Use the left and right arrow keys to step through a hand. Press Space to play or pause. Click

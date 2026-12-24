@@ -171,6 +171,18 @@ Only this endpoint takes simulation options. Defaults appear in the example. Use
 
 Run `.venv/bin/python -m unittest tests.test_api tests.test_inference` for HTTP and GRU integration checks. Only the original inference tests use a local development PHH example. The API tests run without reading training tables.
 
+## Sandbox
+
+`POST /v1/sandbox` evaluates a standalone Hold’em showdown without reading or changing any practice table, replay or saved hand.
+
+```json
+{"hero":["Ah","8h"],"board":["Kh","Th","6c","2d"],"opponents":[["Ks","Kd"],null]}
+```
+
+Supply two hero cards and one to five opponents. Each opponent is either a specific pair or `null` for a uniformly random hand. The board defaults to empty and accepts 0, 3, 4 or 5 cards. Repeated or invalid cards return HTTP 422.
+
+The response gives `method`, `deals` and `players` in hero-first input order. Each player has outright `win`, shared best hand `tie`, `loss` and fractional pot `equity`, all on a 0–1 scale. Exact enumeration covers fixed hands from the flop onward and one unknown opponent from the turn onward. Other cases sample 10,000 deals without replacement within each deal, using a local seed of 42. No side pots, rake or betting decisions are modeled.
+
 ## Saved hands
 
 Use the local launcher or supply a PostgreSQL `DATABASE_URL`. Otherwise library endpoints return 503 and analysis remains available. A saved entry contains `title`, `hand` with the same shape as a state request, an integer `cursor` from zero through the action count and an optional `source` label for the example. The server returns an ID and creation time. The cursor is the number of completed public events. The frontend sends only the prefix ending there for inference. No actual opponent holdings are accepted or stored.

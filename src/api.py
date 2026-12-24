@@ -19,6 +19,7 @@ from src.simulation_http import configure_errors, remote_analysis
 from src.telemetry import monitor
 from src.dashboard_data import ARTIFACT
 from src import library, play_api, simulation_api
+from src.sandbox import Scenario, sandbox_equity
 
 
 @asynccontextmanager
@@ -104,6 +105,12 @@ async def health(request: Request):
         "device": "cpu",
         "bundles": ["gru_v1", "ranges_v1", "ranges_v2", "ranges_play_v2", "response_v1", "sizing_v1"],
     }
+
+
+@app.post("/v1/sandbox")
+def sandbox(scenario: Scenario):
+    """Compare fixed hands and uniform random opponents without a betting history."""
+    return sandbox_equity(scenario)
 
 
 @app.post("/v1/state")

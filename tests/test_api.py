@@ -55,6 +55,45 @@ class APITests(IsolatedAsyncioTestCase):
             all(not model.training for v in app.state.service.gru.models.values() for model in v)
         )
 
+    async def test_sandbox_splits_and_dead_cards(self):
+        spot = dict(hero=["Ah", "8h"], board=["Kh", "Th", "6c", "2d"],
+                    opponents=[["Ks", "Kd"]])
+        async def calculate(**changes):
+            response = await self.client.post("/v1/sandbox", json={**spot, **changes})
+            self.assertEqual(response.status_code, 200, response.text)
+            result = response.json()
+            self.assertAlmostEqual(sum(p["equity"] for p in result["players"]), 1)
+            for p in result["players"]:
+                self.assertAlmostEqual(p["win"] + p["tie"] + p["loss"], 1)
+            return result
+
+        turn = await calculate()
+        self.assertEqual((turn["method"], turn["deals"]), ("exact", 44))
+        # The 2h and 6h complete a flush but also give the set a full house.
+        self.assertAlmostEqual(turn["players"][0]["win"], 7 / 44)
+        self.assertEqual((await calculate(board=spot["board"][:3]))["deals"], 990)
+        self.assertEqual((await calculate(opponents=[None]))["deals"], 45540)
+        river = await calculate(board=spot["board"] + ["Jh"], opponents=[None])
+        self.assertEqual(river["deals"], 990)
+        split = await calculate(board=["As", "Ks", "Qs", "Js", "Ts"],
+                                opponents=[["2h", "3h"], ["4d", "5d"]])
+        self.assertEqual(split["deals"], 1)
+        for row in split["players"]:
+            self.assertEqual(row["tie"], 1)
+            self.assertEqual(row["equity"], 1 / 3)
+        mixed = dict(board=[], opponents=[["Ks", "Kd"], None, None, None, None])
+        sampled = await calculate(**mixed)
+        self.assertEqual((sampled["method"], sampled["deals"]), ("sampled", 10000))
+        self.assertEqual(sampled, await calculate(**mixed))
+
+    async def test_sandbox_rejects_impossible_scenarios(self):
+        for invalid in (dict(board=["Ks"]), dict(hero=["Ah", "Ah"]), dict(board=["Kc", "7x", "Tc"]),
+                        dict(opponents=[]), dict(opponents=[None] * 6), dict(opponents=[["Ah", "7d"]]),
+                        dict(opponents=[["5c", "Td"], ["Td", "5h"]]), dict(opponents=[["As"]])):
+            payload = {"hero": ["Ah", "8h"], "opponents": [None], **invalid}
+            response = await self.client.post("/v1/sandbox", json=payload)
+            self.assertEqual(response.status_code, 422, invalid)
+
     async def test_blinds_streets_and_conservation(self):
         initial = await self.post([])
         self.assertEqual(
