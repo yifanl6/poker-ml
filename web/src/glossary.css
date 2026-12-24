@@ -163,3 +163,39 @@ dialog:has(.glossary) {
   color: #c2f6e5;
   font-size: 14px;
 }
+
+.termPreview {
+  position: fixed;
+  z-index: 1000;
+  width: min(260px, calc(100vw - 16px));
+  padding: 10px 13px;
+  border: 1px solid #405362;
+  border-radius: 9px;
+  background: #18232f;
+  box-shadow: 0 8px 24px #01060c66;
+  color: #cfdae6;
+  font:
+    13px/1.45 "DM Sans Variable",
+    sans-serif;
+  white-space: normal;
+  text-transform: none;
+  letter-spacing: normal;
+  text-align: left;
+}
+.termPreview strong {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--mint);
+}
+.termPreview::before {
+  content: "";
+  position: absolute;
+  inset: -10px 0 100%;
+}
+.termPreview[data-side="above"]::before {
+  inset: 100% 0 -10px;
+}
+/* Keep the next summary reachable when scanning the glossary vertically. */
+dialog:has(.glossary) .termPreview {
+  pointer-events: none;
+}

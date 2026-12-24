@@ -1,4 +1,13 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from "react"
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react"
+import { createPortal } from "react-dom"
 import { BookOpen, ChevronDown, Search } from "lucide-react"
 import { Modal } from "./Modal"
 import "./glossary.css"
@@ -207,19 +216,127 @@ const normalize = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, "")
 
 export const GlossaryContext = createContext(null)
 
+const shortMeaning = {
+  SB: "The first seat left of the dealer posts the smaller forced bet.",
+  BB: "The second seat left of the dealer posts the larger forced bet. BB also measures bets and stacks.",
+  Equity: "Your expected share of the pot at showdown, including your share of any ties.",
+  "Pot odds": "The amount you can win compared with the cost of calling.",
+  EV: "How many chips a decision gains or loses on average over repeated hands.",
+}
+
+function usePreview(name, enabled = true) {
+  const id = useId()
+  const [anchor, setAnchor] = useState(null)
+  const tip = useRef(null)
+  const dismiss = () => setAnchor(null)
+  useLayoutEffect(() => {
+    if (!anchor) return
+    if (!enabled) {
+      setAnchor(null)
+      return
+    }
+    const box = tip.current
+    const rect = anchor.getBoundingClientRect()
+    const below = rect.bottom + 8
+    const above = below + box.offsetHeight > window.innerHeight - 8 && rect.top > box.offsetHeight + 16
+    box.style.top = (above ? rect.top - box.offsetHeight - 8 : below) + "px"
+    box.style.left =
+      Math.max(
+        8,
+        Math.min(
+          rect.left + rect.width / 2 - box.offsetWidth / 2,
+          window.innerWidth - box.offsetWidth - 8,
+        ),
+      ) + "px"
+    box.dataset.side = above ? "above" : "below"
+    const escape = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault()
+        dismiss()
+      }
+    }
+    window.addEventListener("keydown", escape, true)
+    window.addEventListener("scroll", dismiss, true)
+    window.addEventListener("resize", dismiss)
+    return () => {
+      window.removeEventListener("keydown", escape, true)
+      window.removeEventListener("scroll", dismiss, true)
+      window.removeEventListener("resize", dismiss)
+    }
+  }, [anchor, enabled, name])
+
+  const trigger = {
+    "aria-describedby": anchor ? id : undefined,
+    onPointerEnter: (e) => {
+      if (enabled && e.pointerType !== "touch") setAnchor(e.currentTarget)
+    },
+    onPointerLeave: (e) => {
+      if (e.relatedTarget instanceof Node && tip.current?.contains(e.relatedTarget)) return
+      dismiss()
+    },
+    onFocus: (e) => {
+      if (enabled) setAnchor(e.currentTarget)
+    },
+    onBlur: dismiss,
+    onClick: dismiss,
+  }
+  // Render outside clipped badges, but keep previews in the top layer of an open dialog.
+  const preview =
+    anchor &&
+    enabled &&
+    createPortal(
+      <div
+        className="termPreview"
+        ref={tip}
+        id={id}
+        role="tooltip"
+        onPointerLeave={(e) => {
+          if (e.relatedTarget !== anchor) dismiss()
+        }}
+      >
+        <strong>{titleFor(name)}</strong>
+        {shortMeaning[name] || entries[name][1].split(/(?<=\.)\s/)[0]}
+      </div>,
+      anchor.closest("dialog") || document.body,
+    )
+  return { trigger, preview, dismiss }
+}
+
 export function Term({ name, children, example }) {
   const glossary = useContext(GlossaryContext)
+  const { trigger, preview, dismiss } = usePreview(name, !glossary?.reading)
   if (!glossary || !entries[name]) return children ?? name
   return (
-    <button
-      type="button"
-      className="term"
-      aria-label={"Define " + (typeof children === "string" ? children : name)}
-      aria-haspopup="dialog"
-      onClick={() => glossary.define(name, example)}
-    >
-      {children ?? name}
-    </button>
+    <>
+      <button
+        {...trigger}
+        type="button"
+        className="term"
+        aria-label={"Define " + (typeof children === "string" ? children : name)}
+        aria-haspopup="dialog"
+        onClick={() => {
+          dismiss()
+          glossary.define(name, example)
+        }}
+      >
+        {children ?? name}
+      </button>
+      {preview}
+    </>
+  )
+}
+
+function GlossaryRow({ name, expanded }) {
+  const [open, setOpen] = useState(expanded)
+  const { trigger, preview } = usePreview(name, !open)
+  return (
+    <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary {...trigger}>
+        {titleFor(name)} <ChevronDown aria-hidden="true" />
+      </summary>
+      {preview}
+      <Definition name={name} />
+    </details>
   )
 }
 
@@ -280,12 +397,7 @@ export function Glossary({ initial, close }) {
               <section key={section}>
                 <h3>{section}</h3>
                 {names.map((name) => (
-                  <details key={name} open={!!search}>
-                    <summary>
-                      {titleFor(name)} <ChevronDown aria-hidden="true" />
-                    </summary>
-                    <Definition name={name} />
-                  </details>
+                  <GlossaryRow key={name} name={name} expanded={!!search} />
                 ))}
               </section>
             ))}
