@@ -1,6 +1,6 @@
 # RiverLens · Poker ML
 
-RiverLens combines a React poker replayer, FastAPI inference, PostgreSQL hand storage and an interactive research dashboard. It uses the trained Pluribus models in `artifacts/`. The four included replay examples and the dashboard run without the raw research dataset.
+RiverLens is a local Texas Hold’em practice and research app. Play against five bots, test a hand in Sandbox, or replay four recorded hands from the 2019 Pluribus study. The research dashboard walks through the models trained on the study data. The React interface and FastAPI server use the packaged models in `artifacts/` and run without the raw research dataset.
 
 For Phases 4 and 5, follow the [Docker and Kubernetes lab](ops/README.md) to run a separate simulation worker, test failures and measure autoscaling. The [Phase 6 guide](ops/production.md) covers this Mac's local setup, MLflow, Prometheus, benchmarks and the private cloud release workflow. The native setup below works independently.
 
@@ -16,13 +16,45 @@ npm run build --prefix web
 .venv/bin/python -m src.serve
 ```
 
-Open [Play](http://127.0.0.1:8000/#play), the [replayer](http://127.0.0.1:8000/#replay), [research dashboard](http://127.0.0.1:8000/#research), or [API documentation](http://127.0.0.1:8000/docs). To restart after setup, run only the last command. Stop with Ctrl+C.
+| Open locally | What you can do |
+| --- | --- |
+| [Play](http://127.0.0.1:8000/#play) | Choose a table, play a session and review your decisions. |
+| [Sandbox](http://127.0.0.1:8000/#sandbox) | Set cards and bet sizes, then compare the price of a call with your equity. |
+| [Replay](http://127.0.0.1:8000/#replay) | Step through a recorded hand or try a different betting line. |
+| [Saved hands](http://127.0.0.1:8000/#saved) | Return to saved replays and practice reviews. |
+| [Research](http://127.0.0.1:8000/#research) | Explore model comparisons and calibration. |
+| [API documentation](http://127.0.0.1:8000/docs) | Inspect request formats and try the endpoints. |
+
+Stop with Ctrl+C. To restart after setup, run only the last command. After pulling frontend changes, rebuild with `npm run build --prefix web`. Restart the server to load Python changes. Save any practice reviews you want to keep before restarting.
 
 The local launcher starts PostgreSQL on a private socket, stores its cluster under `.riverlens/postgres/` and stops it on exit. If a local pgserver wheel is unavailable, install `requirements.txt` instead and set `DATABASE_URL` to a dedicated PostgreSQL database where the application can create the `riverlens_hands` and `riverlens_reviews` tables. The API guide also covers running without a database. This single-user app has no login. Keep it on localhost.
 
 ## Look up poker terms
 
-Click or tap a dotted label like **HJ**, **BB** or **Showdown equity** for a short explanation. Use **Glossary** in the header to search by abbreviation or full name. Keyboard users can tab to a term, press Enter to open it and Escape to close it. Automatic bot moves and playback wait while the glossary is open.
+Hover over a dotted term such as **HJ**, **BB** or **Showdown equity**, or focus it with Tab, to see a short definition. Click, tap or press Enter for the full explanation and examples. Escape dismisses the preview or dialog. Use **Glossary** in the header to search by abbreviation or full name. Opening the full glossary pauses automatic bot moves and playback. Hovering lets play continue.
+
+## Compare hands in Sandbox
+
+Click a player on the table to set their cards. Each of the one to five opponents can hold a fixed hand or draw uniformly from the remaining deck. Select a street to add or change cards, or remove the most recent street to step back. **Use replay** copies your cards, the visible board and the active opponent count at Replay’s current step. It leaves all opposing hands unknown and keeps your hypothetical wager settings.
+
+### Try changing just the bet
+
+The example starts with A♥ 8♥ against K♠ K♦ on K♥ 10♥ 6♣. Keep **Pot before bet** at 400 chips. Compare **½ pot** with **Pot**.
+
+| Opponent bet | Your call | Pot after calling | Equity needed | Your equity | Call EV |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 200 | 200 | 800 | 25.0% | 26.5% | +11.7 chips |
+| 400 | 400 | 1,200 | 33.3% | 26.5% | −82.4 chips |
+
+Break-even equity is the call divided by the final pot. Call EV is your unrounded equity times the final pot, minus the call. The bet changes the price of continuing. Your chance of winning stays the same because the cards and opponent assumptions stayed fixed.
+
+Sandbox assumes all other opponents match the first opponent’s wager, everyone reaches showdown, and there is one shared pot with no further betting or rake. With two opponents and a 200-chip bet into 400, the final pot after your call is 1,000. Sandbox uses card probabilities independently of betting behavior. For an estimate that uses bot actions, try a Play review.
+
+### Try changing just the board
+
+Choose **Pin result** on the example flop, then add the 2♦ on the turn. Your equity drops from 26.5% to 15.9%. Seven rivers win. The 2♥ and 6♥ would make your flush but give the opponent a full house. **Restore pinned scenario** brings back the cards and wager settings. The pin lasts while you stay in Sandbox.
+
+Split pots count in proportion to each winner’s share. The calculator labels exhaustive results as exact and uses 10,000 repeatable simulations for larger scenarios. See the [Sandbox API](API.md#sandbox) for the enumeration rules.
 
 ## Play a practice hand
 
