@@ -697,9 +697,16 @@ button.nameplate:hover {
   color: var(--soft);
   margin: 10px 0 0;
 }
+.liveLog {
+  align-self: start;
+}
+.liveLog .playEvents {
+  max-height: max(240px, calc(100svh - 340px));
+  overscroll-behavior: contain;
+}
 .liveLog .playBlinds {
   padding: 16px;
-  margin-top: auto;
+  margin-top: 0;
   border-top: 1px solid var(--line);
 }
 .liveLog .playLog {
