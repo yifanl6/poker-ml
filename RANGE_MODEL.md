@@ -32,15 +32,19 @@ A separate check reconstructed 500 decision prefixes in Play. For the 783 record
 
 ## Practice bots
 
-The bot model trained on 4,000 simulated hands. A separate random seed produced 1,000 evaluation hands, of which 998 reached a hero decision. The hero seat rotated and used the bot policy as a proxy. Half the hands used 100 BB stacks and the rest sampled each stack from 20 to 200 BB. The 2,288 decisions contained 4,573 opponent observations.
+The Play v2 model trained on 4,000 simulated hands. A separate random seed produced 1,000 evaluation hands with 2,552 hero decisions and 6,854 opponent observations. The hero seat rotated and also used a practice bot policy. Half the hands used 100 BB stacks and the rest sampled each stack from 20 to 200 BB.
+
+Every seat independently draws one of six styles with equal probability. Each decision includes six style indicators in addition to the public features. Every third hand masks all styles during both training and evaluation, so the model learns an unknown-style case for Hidden tables. The bot log loss was 6.84483 on visible lineups and 6.90270 on hidden lineups. These subsets contain different hands.
+
+A bot evaluates 64 random runouts and varies its willingness to call, aggression and bet sizes by style. In unraised preflop pots, its entry threshold is capped at eight percentage points above an equal share of the pot because its equity estimate already counts all active seats. When facing a raise or a postflop bet with multiple opponents, the bot adds 40% of the chips other pending players could still call to its estimate of the pot. Each amount is capped by the other player's stack and the level the bot can match. This practice heuristic affects the fold decision only. The actual pot and deal are unchanged. The model forecasts the resulting behavior from observable information.
 
 | Range assumption | Exact holding log loss | Reduction with bot model, 95% interval |
 | --- | ---: | ---: |
-| Uniform | 7.02070 | 0.24924 [0.19529, 0.30435] |
-| Professional V2 | 7.43710 | 0.66564 [0.55708, 0.77606] |
-| Play bots | 6.77146 | Reference |
+| Uniform | 7.02725 | 0.16128 [0.13334, 0.19027] |
+| Professional V2 | 8.54391 | 1.67794 [1.49855, 1.85852] |
+| Play bots | 6.86596 | Reference |
 
-The paired bootstrap resampled whole simulated hands 5,000 times. These results apply to the current bot policy in self-play. Human betting patterns and custom stacks can produce different situations. Reassess the model whenever the bot policy changes.
+The paired bootstrap resampled whole simulated hands 5,000 times. These results apply to the current bot policy in self-play. Human betting patterns, preset or custom lineups and custom stacks can produce different situations. Reassess the model whenever the bot policy changes.
 
 ## Reproduce
 
@@ -53,4 +57,4 @@ Use the existing development-only multiway tables, V1 fold models and V1 out-of-
 .venv/bin/python -m unittest tests.test_range_v2 tests.test_simulation
 ```
 
-Generated weights and CSV reports go to `data/processed/ranges_v2/`. The bot study compares against the shipped `artifacts/ranges_v2.json.gz`. Verify the regenerated professional weights match that file when reproducing the comparison. The app loads both that file and `artifacts/ranges_play_v1.json.gz`. Training does not overwrite serving artifacts.
+Generated weights and CSV reports go to `data/processed/ranges_v2/`. The bot study compares against the shipped `artifacts/ranges_v2.json.gz`. Verify the regenerated professional weights match that file when reproducing the comparison. The app loads both that file and `artifacts/ranges_play_v2.json.gz`. Training does not overwrite serving artifacts.

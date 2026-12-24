@@ -9,7 +9,7 @@ FILES = (
     "gru_v1.zip",
     "ranges_v1.json.gz",
     "ranges_v2.json.gz",
-    "ranges_play_v1.json.gz",
+    "ranges_play_v2.json.gz",
     "response_v1.json.gz",
     "sizing_v1.json.gz",
 )

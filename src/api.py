@@ -102,7 +102,7 @@ async def health(request: Request):
         "simulation": "worker" if request.app.state.worker is not None else "local",
         "gru_models": {key: len(v) for key, v in models.items()},
         "device": "cpu",
-        "bundles": ["gru_v1", "ranges_v1", "ranges_v2", "ranges_play_v1", "response_v1", "sizing_v1"],
+        "bundles": ["gru_v1", "ranges_v1", "ranges_v2", "ranges_play_v2", "response_v1", "sizing_v1"],
     }
 
 

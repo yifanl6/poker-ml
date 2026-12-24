@@ -6,8 +6,9 @@ import numpy as np
 import pandas as pd
 from threadpoolctl import threadpool_limits
 
+from src.bots import STYLES
 from src.play import Hand
-from src.range_v2 import BOT_BUNDLE, BOT_HEADS, RangeV2, Spot, card_features, design
+from src.range_v2 import BOT_BUNDLE, BOT_HEADS, RangeV2, Spot, bot_public, card_features, design
 from src.range_v2_cv import OUT, fit
 from src.ranges import HOLDINGS, INDEX, CLASS_ID
 from src.replay import SEATS
@@ -18,7 +19,9 @@ TEST = 1000
 
 def deal(rng, number):
     stacks = [10000] * 6 if number % 2 else [rng.randrange(20, 201) * 100 for _ in SEATS]
-    hand = Hand(stacks, 50, 100, number % 6, rng=rng)
+    # Use independent draws with replacement, as in Mixed and Hidden tables.
+    styles = {seat: rng.choice(STYLES) for seat in SEATS}
+    hand = Hand(stacks, 50, 100, number % 6, rng=rng, personalities=styles)
     frames = [hand.view()]
     while not hand.result:
         if hand.actor == hand.hero:
@@ -26,14 +29,16 @@ def deal(rng, number):
         else:
             hand.advance()
         frames.append(hand.view())
-    return dict(frames=frames, events=list(hand.events)), hand.holes
+    # Mask one in three whole lineups for the unknown-style case.
+    visible = styles if number % 3 else {}
+    return dict(frames=frames, events=list(hand.events)), hand.holes, visible
 
 
 def train():
     rng = Random(731)
     groups = {}
     for number in range(TRAIN):
-        hand, holes = deal(rng, number)
+        hand, holes, visible = deal(rng, number)
         previous = None
         for i, event in enumerate(hand["events"][2:]):
             if not event.get("seat"):
@@ -46,7 +51,8 @@ def train():
                 previous = seat
             idx = INDEX[frozenset(holes[SEATS.index(seat)])]
             cards = card_features(spot.board)[idx if spot.board else CLASS_ID[idx]].copy()
-            groups.setdefault(spot.head, []).append((spot.public(), cards, action))
+            public = bot_public(spot, visible.get(seat))
+            groups.setdefault(spot.head, []).append((public, cards, action))
         if (number + 1) % 1000 == 0:
             print("Training hands", number + 1, flush=True)
     data = {}
@@ -57,7 +63,7 @@ def train():
             design(np.stack(public), np.stack(cards)),
             np.asarray(y),
         )
-    model = fit(data, [0], BOT_HEADS)
+    model = fit(data, [0], BOT_HEADS, max_iter=1500)
     model.save(OUT / BOT_BUNDLE.name)
     return RangeV2.load(OUT / BOT_BUNDLE.name)
 
@@ -66,11 +72,11 @@ def score(models):
     rng = Random(16231)
     result = []
     for number in range(TEST):
-        hand, holes = deal(rng, number)
+        hand, holes, visible = deal(rng, number)
         for cursor, frame in enumerate(hand["frames"][:-1]):
             if frame["actor"] != frame["hero"]:
                 continue
-            predictions = [m.predict_play(hand, cursor) for m in models]
+            predictions = [m.predict_play(hand, cursor, visible) for m in models]
             for seat, dist in predictions[0].items():
                 actual = HOLDINGS[INDEX[frozenset(holes[SEATS.index(seat)])]]
                 (idx,) = np.flatnonzero(dist.holding.to_numpy() == actual)
@@ -80,6 +86,9 @@ def score(models):
     decisions = d.groupby(["hand", "cursor", "street"]).mean().reset_index()
     print(decisions.groupby("street")[["uniform", "professional", "bots"]].mean(), flush=True)
     print("Total", len(decisions), len(d), flush=True)
+    print(decisions.groupby(decisions.hand.mod(3).ne(0).rename("visible"))[
+        ["uniform", "professional", "bots"]
+    ].mean(), flush=True)
     g = decisions.groupby("hand")
     totals = g[["uniform", "professional", "bots"]].sum().to_numpy()
     k = len(totals)
@@ -100,7 +109,7 @@ def score(models):
             )
         )
     report = pd.DataFrame(rows)
-    report.to_csv(OUT / "bot_comparison.csv", index=False)
+    report.to_csv(OUT / "bot_comparison_v2.csv", index=False)
     print(report.to_string(index=False))
 
 

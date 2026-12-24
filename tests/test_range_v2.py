@@ -117,7 +117,7 @@ class RangeV2Tests(TestCase):
         result = simulate_review({"hands": [hand]}, settings)
         self.assertEqual(result["range_mode"], "bots")
         summary = result["opponent_ranges"]["p3"]
-        self.assertEqual(summary["source"], "ranges_play_v1")
+        self.assertEqual(summary["source"], "ranges_play_v2")
         self.assertEqual(summary["combinations"], 1081)
         self.assertEqual(len(summary["top_classes"]), 5)
         self.assertFalse(np.allclose(estimates["p3"].probability, 1 / 1081))

@@ -53,7 +53,7 @@ Custom requires five `bot_personalities` in the same order as `bot_stacks`. Vali
 {"table_mode":"custom","seat":"p3","bot_personalities":["maniac","balanced","calling_station","tight_aggressive","loose_aggressive"]}
 ```
 
-Table responses and saved reviews include `table_mode` and a seat-to-style map in `bot_personalities`. Hidden omits the map entirely.
+Table responses and saved reviews include `table_mode` and a seat-to-style map in `bot_personalities`. Hidden omits the map entirely. Live forecasts and bot range updates use only visible styles. Hidden uses the unknown-style estimate, and legacy reviews use Balanced as a proxy.
 
 Use the returned `id` and latest `revision` for each step. For example, `{"revision":0,"action":"raise","to":21}` raises to 21 total on the current street. Only `bet` and `raise` accept `to`. Choose from `state.legal_actions` when `state.actor` is the human. Use `advance` for one bot action or the next board, and `next` after settlement. A stale revision returns 409. Fetch the latest state before proceeding.
 
@@ -87,7 +87,7 @@ Both simulation routes accept the same fields. Active and paused sessions return
 - `call_probability` defaults to 1. Each opponent facing a new wager independently calls with this probability or folds. The probability is independent of cards and size. All-in opponents stay in. After passive moves, everyone matches outstanding bets up to their stack. No later bets or raises are modeled.
 - `trials` ranges from 256 to 20,000 and defaults to 4,096. The seed defaults to 42. The engine enumerates small spaces with up to 50,000 combinations before collision filtering. Larger spaces use shared Monte Carlo deals. Both methods average possible sets of callers exactly.
 
-The response echoes `range_mode`. Each seat in `opponent_ranges` reports its `source` (`uniform`, `manual`, `ranges_play_v1` or `ranges_v2`), the number of supported `combinations` and up to five `top_classes` with probability mass summed across suits. Uniform seats have an empty class summary. These probabilities precede collision filtering between opponents. `weighted_seats` lists seats using manual or learned probabilities.
+The response echoes `range_mode`. Each seat in `opponent_ranges` reports its `source` (`uniform`, `manual`, `ranges_play_v2` or `ranges_v2`), the number of supported `combinations` and up to five `top_classes` with probability mass summed across suits. Uniform seats have an empty class summary. These probabilities precede collision filtering between opponents. `weighted_seats` lists seats using manual or learned probabilities.
 
 The response gives `win`, `tie`, `loss` and tie-adjusted `equity` against all live opponents at showdown. `current_ahead` counts strict leads on the visible board and is null preflop. `pot_odds` is the call cost divided by the eligible pot immediately after calling, before further contributions. It is null when checking is free.
 

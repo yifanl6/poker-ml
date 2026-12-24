@@ -46,7 +46,7 @@ POLICIES = {
 
 
 def choose_action(equity, opponents, pot, options, rng, personality: Personality, *,
-                  unraised=False):
+                  unraised=False, pending_chips=0):
     """Choose a legal move for a given equity estimate, style and public betting state."""
     policy = POLICIES[personality]
     call = options["to_call"]
@@ -55,6 +55,10 @@ def choose_action(equity, opponents, pot, options, rng, personality: Personality
         # The blind price ignores potential callers, while equity already includes
         # every live seat. Limit the entry hurdle to 8 points over an equal share.
         odds = min(odds, 1 / (opponents + 1) + .08)
+    elif call and opponents > 1:
+        # Equity includes every live opponent. Give partial credit for callers
+        # still to act instead of pricing a multiway draw as if all will fold.
+        odds = call / (pot + call + 0.4 * pending_chips)
     if call and equity + policy.willingness + rng.uniform(-0.09, 0.12) < odds:
         return "fold", None
     if options["min_to"] is not None:

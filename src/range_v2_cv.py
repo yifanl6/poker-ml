@@ -51,12 +51,12 @@ def examples(rows):
     return result
 
 
-def fit(data, folds, actions=HEADS):
+def fit(data, folds, actions=HEADS, *, max_iter=500):
     heads = {}
     for kind, labels in actions.items():
         fold, x, y = data[kind]
         keep = np.isin(fold, folds)
-        model = LogisticRegression(C=C, max_iter=500, tol=1e-6).fit(x[keep], y[keep])
+        model = LogisticRegression(C=C, max_iter=max_iter, tol=1e-6).fit(x[keep], y[keep])
         if max(model.n_iter_) >= model.max_iter or set(model.classes_) != set(labels):
             raise ValueError(
                 f"Failed to fit {kind}, classes={model.classes_}, iterations={model.n_iter_}"

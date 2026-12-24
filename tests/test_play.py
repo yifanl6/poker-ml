@@ -131,8 +131,19 @@ class PlayTests(TestCase):
         with patch("src.play.bot_move", return_value=("fold", None)) as bot:
             h.advance()
         self.assertEqual(bot.call_args.kwargs["cards"], h.holes[2])
-        self.assertEqual(set(bot.call_args.kwargs), {"cards", "board", "opponents", "pot", "rng", "options", "big", "personality"})
+        self.assertEqual(set(bot.call_args.kwargs), {"cards", "board", "opponents", "pot", "rng", "options", "big", "personality", "pending_chips"})
         self.assertFalse(any("cards" in p for p in h.view()["players"]))
+
+    def test_possible_calls_exclude_folds_and_cap_both_short_stacks(self):
+        h = Hand([90, 1000, 1000, 1000, 140, 1000], 50, 100, 5)
+        h.act("raise", 300)
+        h.act("fold")
+        # The acting bot can only contest 140. Remaining calls can add 140, 40 and 40.
+        with patch("src.play.bot_move", return_value=("call", None)) as bot:
+            h.advance()
+        self.assertEqual(bot.call_args.kwargs["pending_chips"], 220)
+        self.assertEqual(h.pot, 590)
+        self.assertEqual(h.stacks[4], 0)
 
     def test_busted_seats_rebuy_others_carry(self):
         game = Game(Setup(seat="p3", chips=3, small=1, big=3))
@@ -187,6 +198,16 @@ class PersonalityTests(TestCase):
         args = (.26, 5, 150, opts, rng, "balanced")
         self.assertEqual(choose_action(*args, unraised=True)[0], "call")
         self.assertEqual(choose_action(*args, unraised=False)[0], "fold")
+
+    def test_multiway_call_estimate_only_credits_pending_opponents(self):
+        rng = Mock()
+        rng.uniform.return_value = 0
+        opts = dict(to_call=100, high=100, min_to=None)
+        def decide(opponents, pending):
+            return choose_action(.27, opponents, 200, opts, rng, "balanced", pending_chips=pending)
+        self.assertEqual(decide(3, 200)[0], "call")
+        self.assertEqual(decide(3, 0)[0], "fold")
+        self.assertEqual(decide(1, 0)[0], "fold")
 
     def test_styles_change_real_decisions_and_sizes(self):
         # A fixed equity and random draw isolate the policy differences.

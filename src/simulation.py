@@ -173,7 +173,7 @@ def _range_summary(state, custom, inferred, mode):
     for seat, p in zip(state.seats, state.probabilities, strict=True):
         source = "manual" if seat in custom else "uniform"
         if seat in inferred and seat not in custom:
-            source = {"trained": "ranges_v2", "bots": "ranges_play_v1"}[mode]
+            source = {"trained": "ranges_v2", "bots": "ranges_play_v2"}[mode]
         classes = np.bincount(CLASS_ID, weights=p, minlength=len(CLASS_NAMES))
         result[seat] = dict(
             source=source,
@@ -288,14 +288,18 @@ def simulate_review(review, settings):
     inferred = {}
     if settings.range_mode != "uniform":
         prior_actors = {e.get("seat") for e in hand["events"][2 : settings.cursor + 2]}
-        estimates = practice_model(settings.range_mode).predict_play(hand, settings.cursor)
+        # Reviews recorded before table modes used the original balanced policy.
+        styles = review.get("bot_personalities", {})
+        if "table_mode" not in review:
+            styles = dict.fromkeys(SEATS, "balanced")
+        estimates = practice_model(settings.range_mode).predict_play(hand, settings.cursor, styles)
         inferred = {
             s: dist for s, dist in estimates.items() if s in prior_actors and s not in settings.ranges
         }
     return simulate_decision(frame, settings, played=(action, to), inferred_ranges=inferred)
 
 
-def _bot_replies(frame, target, state, draws, mass, increment, acted_at):
+def _bot_replies(frame, target, state, draws, mass, increment, acted_at, styles):
     """Condition each response on its simulated holding and the proposed hero wager."""
     players = frame["players"]
     hero = SEATS.index(frame["hero"])
@@ -323,10 +327,10 @@ def _bot_replies(frame, target, state, draws, mass, increment, acted_at):
         )
         spot = Spot.from_frame(facing, frame["hero"], False)
         ids = draws.holdings[:, state.seats.index(seat)]
-        folds = model.likelihood(spot, "fold")[ids]
+        folds = model.likelihood(spot, "fold", styles.get(seat))[ids]
         continuing[i] = 1 - folds
         if first is None:
-            raises = model.likelihood(spot, "raise")[ids]
+            raises = model.likelihood(spot, "raise", styles.get(seat))[ids]
             first = dict(
                 seat=seat,
                 fold=float(mass @ folds),
@@ -336,10 +340,11 @@ def _bot_replies(frame, target, state, draws, mass, increment, acted_at):
     return continuing, first
 
 
-def live_analysis(hand, increment, acted_at):
+def live_analysis(hand, increment, acted_at, styles=None):
     """Analyze a frozen practice turn using only its public prefix and the hero cards."""
     frame = hand["frames"][-1]
-    ranges = practice_model("bots").predict_play(hand, len(hand["frames"]) - 1)
+    styles = styles or {}
+    ranges = practice_model("bots").predict_play(hand, len(hand["frames"]) - 1, styles)
     state = RangeSet.prepare(frame["hero_cards"], frame["board"], ranges)
     draws, mass, exact = _deals(state, Settings(trials=2048))
     ahead, diff = _comparisons(state, draws)
@@ -361,7 +366,7 @@ def live_analysis(hand, increment, acted_at):
         rates, reply = (
             (1.0, None)
             if target is None
-            else _bot_replies(frame, target, state, draws, mass, increment, acted_at)
+            else _bot_replies(frame, target, state, draws, mass, increment, acted_at, styles)
         )
         _, net = _payoffs(frame, hero, button, vs, action, target, rates)
         values.append(

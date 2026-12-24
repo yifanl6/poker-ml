@@ -49,7 +49,7 @@ def payouts(committed, live, scores, button):
     return awards, pots
 
 
-def bot_move(*, cards, board, opponents, pot, options, rng, big, personality="balanced"):
+def bot_move(*, cards, board, opponents, pot, options, rng, big, pending_chips=0, personality="balanced"):
     """Sample a decision from the bot's own cards and public betting information."""
     available = [card for card in DECK if card not in cards and card not in board]
     count = 64
@@ -68,7 +68,7 @@ def bot_move(*, cards, board, opponents, pot, options, rng, big, personality="ba
             share += 1 / tied
 
     return choose_action(share / count, opponents, pot, options, rng, personality,
-                         unraised=not board and options["high"] == big)
+                         unraised=not board and options["high"] == big, pending_chips=pending_chips)
 
 
 class Hand:
@@ -183,9 +183,14 @@ class Hand:
         """Only use the actor's cards and public commitments, including short stacks."""
         i = self.actor
         opts = self.options()
+        target = self.paid[i] + opts["to_call"]
+        pending_chips = sum(
+            min(self.stacks[j], max(0, target - self.paid[j])) for j in self.pending[1:]
+        )
         return bot_move(cards=self.holes[i], board=self.board, opponents=len(self.live) - 1,
                         pot=self.pot, options=opts, rng=self.bot_rng, big=self.big,
-                        personality=self.personalities.get(SEATS[i], "balanced"))
+                        personality=self.personalities.get(SEATS[i], "balanced"),
+                        pending_chips=pending_chips)
 
     def advance(self):
         """One visible bot action or one street. Never act for the human."""

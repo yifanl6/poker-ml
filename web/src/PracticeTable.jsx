@@ -135,7 +135,9 @@ function Responses({ move, game }) {
     <section>
       <div className="spread">
         <h3>Opponent response</h3>
-        <span className="modelTag">Bot model</span>
+        <span className="modelTag">
+          {personalities[game.bot_personalities?.[r.seat]]?.[0] ?? "Bot model"}
+        </span>
       </div>
       <p>
         {game.names[r.seat]} facing your {move.action} {move.action === "raise" ? "to " : ""}

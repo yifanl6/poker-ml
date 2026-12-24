@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 from scipy.special import softmax
 
+from src.bots import STYLES
 from src.ranges import (
     BUNDLE as V1,
     CARD_PAIRS,
@@ -28,7 +29,7 @@ from src.strength import DECK, known_cards
 from src.table import POSITIONS
 
 BUNDLE = V1.with_name("ranges_v2.json.gz")
-BOT_BUNDLE = BUNDLE.with_name("ranges_play_v1.json.gz")
+BOT_BUNDLE = BUNDLE.with_name("ranges_play_v2.json.gz")
 C = 0.25
 HEADS = {
     "blind": ("fold", "call", "raise"),
@@ -206,6 +207,11 @@ class Spot:
         return action
 
 
+def bot_public(spot, style):
+    # All zeros denotes an unknown style. The model sees this case during training.
+    return np.append(spot.public(), [style == name for name in STYLES])
+
+
 def design(public, cards):
     interactions = public[:, :NP, None] * cards[:, None, :NC]
     return np.column_stack([public, cards, interactions.reshape(len(public), -1)])
@@ -217,13 +223,13 @@ class RangeV2:
         self.folds = tuple(sorted(folds))
         self.actions = BOT_HEADS if self.folds == (0,) else HEADS
 
-    def likelihood(self, spot, action):
+    def likelihood(self, spot, action, style=None):
         """Compute all candidate likelihoods from the same public decision context."""
         names = self.actions[spot.head]
         if spot.head == "open" and "bet" in names and action in HEADS["open"][1:]:
             action = "bet"
         w, bias = self.heads[spot.head]
-        public = spot.public()
+        public = bot_public(spot, style) if self.actions is BOT_HEADS else spot.public()
         cards = card_features(spot.board)
         start = len(public)
         end = start + cards.shape[1]
@@ -236,7 +242,7 @@ class RangeV2:
         p = softmax(logits, axis=1)[:, names.index(action)]
         return p if spot.board else p[CLASS_ID]
 
-    def predict_play(self, hand, cursor):
+    def predict_play(self, hand, cursor, styles=None):
         """Read public actions strictly before cursor. Frame zero already includes both blinds."""
         if not 0 <= cursor < len(hand["frames"]):
             raise ValueError("Unknown decision frame")
@@ -259,7 +265,7 @@ class RangeV2:
             if seat in weights:
                 spot = Spot.from_frame(before, previous, "cards" in hand["events"][i + 1])
                 size = event["amount"] / spot.pot if action == "bet" else None
-                p = self.likelihood(spot, spot.label(action, size))
+                p = self.likelihood(spot, spot.label(action, size), (styles or {}).get(seat))
                 weights[seat] += np.log(np.maximum(p, 1e-300))
             if action in ("bet", "raise"):
                 previous = seat
@@ -278,6 +284,8 @@ class RangeV2:
             C=C,
             heads={k: [w.tolist(), b.tolist()] for k, (w, b) in self.heads.items()},
         )
+        if self.actions is BOT_HEADS:
+            payload["styles"] = STYLES
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(
             gzip.compress(json.dumps(payload, sort_keys=True, allow_nan=False).encode(), mtime=0)
@@ -290,6 +298,7 @@ class RangeV2:
         if (
             payload["version"] != 2
             or payload["actions"] != {k: list(v) for k, v in actions.items()}
+            or (actions is BOT_HEADS and payload.get("styles") != list(STYLES))
             or set(payload["heads"]) != set(HEADS)
         ):
             raise ValueError("Unexpected range model schema")
@@ -299,6 +308,8 @@ class RangeV2:
             cards = card_features(("As", "Kd", "2h")) if key in ("open", "facing") else PREFLOP
             n = len(actions[key])
             width = 17 + cards.shape[1] + NP * NC
+            if actions is BOT_HEADS:
+                width += len(STYLES)
             if (
                 w.shape != (n, width)
                 or b.shape != (n,)

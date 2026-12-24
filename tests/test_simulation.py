@@ -186,6 +186,33 @@ class SimulationAPITests(IsolatedAsyncioTestCase):
             hand["events"][3:] = []
             self.assertEqual((await run()).json(), first.json())
 
+    async def test_visible_forecasts_use_style_hidden_forecasts_cannot(self):
+        app = FastAPI()
+        app.include_router(play_api.router)
+        app.include_router(simulation_api.router)
+        app.state.games = play_api.Tables()
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://test"
+        ) as client:
+            async def forecast(mode, style):
+                setup = dict(seat="p3", cards="AsAd", table_mode=mode)
+                if mode == "custom":
+                    setup["bot_personalities"] = [style] * 5
+                initial = (await client.post("/v1/play", json=setup)).json()
+                game = app.state.games.get(initial["id"])
+                if mode == "hidden":
+                    game.personalities.update(dict.fromkeys(game.personalities, style))
+                r = await client.get(f"/v1/play/{game.id}/insights?revision=0")
+                self.assertEqual(r.status_code, 200)
+                return r.json()["values"][-1]["reply"]
+
+            tight = await forecast("custom", "tight_passive")
+            wild = await forecast("custom", "maniac")
+            self.assertGreater(tight["fold"], wild["fold"])
+            self.assertLess(tight["raise_to"], wild["raise_to"])
+            self.assertEqual(await forecast("hidden", "tight_passive"),
+                             await forecast("hidden", "maniac"))
+
     async def test_live_insights_only_for_current_public_turn(self):
         app = FastAPI()
         app.include_router(play_api.router)
