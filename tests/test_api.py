@@ -94,6 +94,38 @@ class APITests(IsolatedAsyncioTestCase):
             response = await self.client.post("/v1/sandbox", json=payload)
             self.assertEqual(response.status_code, 422, invalid)
 
+    async def test_sandbox_side_pots_and_refunds(self):
+        spot = dict(hero=["Ah", "Ac"], board=["2h", "4c", "6s", "8d", "Th"],
+                    opponents=[["Ks", "Kd"], ["Qs", "Qc"], ["Ts", "Td"]], pot=400,
+                    seats=[dict(stack=100, bet=20), dict(stack=500, bet=300),
+                           dict(stack=250, bet=0), dict(stack=500, bet=50, folded=True)])
+        result = (await self.client.post("/v1/sandbox", json=spot)).raise_for_status().json()
+        self.assertEqual(result["betting"], dict(
+            current=770, calls=[80, 0, 250, 0], refunds=[0, 50, 0, 0], final=1050,
+            pots=[dict(amount=750, eligible=[0, 1, 2]), dict(amount=300, eligible=[1, 2])]))
+        self.assertEqual([p["payout"] for p in result["players"]], [750, 300, 0, 0])
+        self.assertEqual(result["players"][0]["eligible"], 750)
+        self.assertAlmostEqual(sum(p["pot_share"] for p in result["players"]), 1)
+        # Folded cards still block deals, but unknown folded cards need no sampling.
+        spot["opponents"] = [None, None, ["Ts", "Td"]]
+        spot["seats"][2]["folded"] = True
+        result = (await self.client.post("/v1/sandbox", json=spot)).raise_for_status().json()
+        self.assertEqual(result["deals"], 903)
+        self.assertEqual(result["players"][2]["equity"], 0)
+        spot["seats"][0]["folded"] = True
+        result = (await self.client.post("/v1/sandbox", json=spot)).raise_for_status().json()
+        self.assertEqual(result["deals"], 1)
+        self.assertEqual(result["players"][1]["equity"], 1)
+        self.assertEqual(result["players"][1]["payout"] + result["betting"]["refunds"][1], 770)
+
+    async def test_sandbox_rejects_invalid_seats(self):
+        valid = dict(stack=100, bet=40)
+        for seats in ([valid], [valid] * 3, [valid, dict(stack=10, bet=11)],
+                      [valid, dict(stack=20, bet=-1)], [dict(**valid, folded=True)] * 2):
+            response = await self.client.post("/v1/sandbox", json=dict(
+                hero=["Ah", "Ad"], opponents=[None], seats=seats))
+            self.assertEqual(response.status_code, 422)
+
     async def test_blinds_streets_and_conservation(self):
         initial = await self.post([])
         self.assertEqual(

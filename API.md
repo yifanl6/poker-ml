@@ -176,12 +176,26 @@ Run `.venv/bin/python -m unittest tests.test_api tests.test_inference` for HTTP 
 `POST /v1/sandbox` evaluates a standalone Hold’em showdown without reading or changing any practice table, replay or saved hand.
 
 ```json
-{"hero":["Ah","8h"],"board":["Kh","Th","6c","2d"],"opponents":[["Ks","Kd"],null]}
+{
+  "hero": ["Ah", "8h"],
+  "board": ["Kh", "Th", "6c", "2d"],
+  "opponents": [["Ks","Kd"], null],
+  "pot": 400,
+  "seats": [
+    {"stack": 100, "bet": 0},
+    {"stack": 1000, "bet": 200},
+    {"stack": 500, "bet": 50, "folded": true}
+  ]
+}
 ```
 
 Supply two hero cards and one to five opponents. Each opponent is either a specific pair or `null` for a uniformly random hand. The board defaults to empty and accepts 0, 3, 4 or 5 cards. Repeated or invalid cards return HTTP 422.
 
-The response gives `method`, `deals` and `players` in hero-first input order. Each player has outright `win`, shared best hand `tie`, `loss` and fractional pot `equity`, all on a 0–1 scale. Exact enumeration covers fixed hands from the flop onward and one unknown opponent from the turn onward. Other cases sample 10,000 deals without replacement within each deal, using a local seed of 42. No side pots, rake or betting decisions are modeled.
+The response gives `method`, `deals` and `players` in hero-first input order. Each player has outright `win`, shared best hand `tie`, `loss` and fractional pot `equity`, all on a 0–1 scale. Exact enumeration covers fixed hands from the flop onward and one unknown opponent from the turn onward. Other cases sample 10,000 deals without replacement within each deal, using a local seed of 42.
+
+Optional `pot` is the shared pot from earlier streets. Optional `seats` lists the hero first and one row per opponent. Each stack includes the current street bet. Amounts are whole chips from 0 to 1,000,000,000. Bets cannot exceed stacks and at least one player must remain live. Folded players leave their bets and block known cards. Remaining players call the highest live bet up to their own stacks. No further raises or rake are modeled.
+
+`betting.current` is the pot before any projected calls. `calls` and `refunds` list additional commitments and unmatched returns by seat. `final` excludes refunds. Each pot records its amount and zero-based eligible seats. Each player's `equity` refers to the main showdown, `payout` is their expected chips across pots excluding refunds, `eligible` totals the pots they can win and `pot_share` is their share of the combined final pot. With a zero final pot the share falls back to showdown equity.
 
 ## Saved hands
 
