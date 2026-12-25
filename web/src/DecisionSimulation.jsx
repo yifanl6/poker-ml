@@ -1,3 +1,5 @@
+import { personalities } from "./opponents"
+import { PlayerReads } from "./PlayerReads"
 import { Term } from "./Glossary"
 import React, { useEffect, useRef, useState } from "react"
 import { fmt, pct, pretty, request } from "./hands"
@@ -5,8 +7,9 @@ import { fmt, pct, pretty, request } from "./hands"
 const chips = (n) => (n > 0 ? "+" : "") + fmt(Number(n.toFixed(2)))
 const label = (move) => pretty(move.action) + (move.to ? " to " + fmt(move.to) : "")
 
-export function DecisionSimulation({ endpoint, handNumber, cursor }) {
-  const [probability, setProbability] = useState(1)
+export function DecisionSimulation({ endpoint, handNumber, cursor, game }) {
+  const [probability, setProbability] = useState("adaptive")
+  const adaptive = probability === "adaptive"
   const [report, setReport] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
@@ -24,7 +27,9 @@ export function DecisionSimulation({ endpoint, handNumber, cursor }) {
         {
           hand_number: handNumber,
           cursor,
-          call_probability: probability,
+          ...(adaptive
+            ? { response_mode: "adaptive" }
+            : { response_mode: "fixed", call_probability: Number(probability) }),
           range_mode: "bots",
         },
         "POST",
@@ -39,31 +44,51 @@ export function DecisionSimulation({ endpoint, handNumber, cursor }) {
   }
 
   const played = report?.values.find((v) => v.played)
+  const comparison = report?.values[report.best_index]
+  const wager = played?.reply
+    ? played
+    : comparison?.reply
+      ? comparison
+      : report?.values.find((v) => v.reply)
+  const reply = wager?.reply
+  const style = personalities[game.bot_personalities?.[reply?.seat]]?.[0]
   return (
     <section className="panel simulation" aria-label="Decision simulation">
       <h3>What if you played differently?</h3>
       <label className="spread">
-        Call rate vs your bet or raise
+        Opponent responses
         <select
+          aria-label="Call rate vs your bet or raise"
           value={probability}
           disabled={busy}
           onChange={(e) => {
-            setProbability(+e.target.value)
+            setProbability(e.target.value)
             setReport(null)
             setError("")
           }}
         >
+          <option value="adaptive">Adaptive betting</option>
           {[1, 0.75, 0.5, 0.25, 0].map((p) => (
             <option key={p} value={p}>
-              {100 * p}%
+              Fixed · {100 * p}% call
             </option>
           ))}
         </select>
       </label>
       <p>
-        Each bot starts with equally likely card combinations. A model trained on practice bots updates
-        those odds from earlier actions. Calls against your wager use the fixed rate above. After a check
-        or call, everyone matches the price up to their stack. No further betting.
+        {adaptive ? (
+          <>
+            {!game.table_mode
+              ? "This older review uses balanced opponents."
+              : game.table_mode === "hidden"
+                ? "Hidden styles are estimated from prior public play."
+                : "Each bot uses its table personality and prior results."}{" "}
+            Players can fold, reraise and bet on later streets. Your follow-up moves use a balanced
+            style.
+          </>
+        ) : (
+          "Each opponent calls a new wager at the selected rate. After a check or call, players match the price. No further betting."
+        )}
       </p>
       {!report && (
         <button className="primary" disabled={busy} onClick={simulate}>
@@ -73,6 +98,9 @@ export function DecisionSimulation({ endpoint, handNumber, cursor }) {
       {error && <p role="alert">{error}</p>}
       {report && (
         <>
+          {!game.profiles && (
+            <PlayerReads profiles={report.profiles} names={game.names} hero={game.state.hero} />
+          )}
           <div className="spread">
             <strong>
               <Term name="Equity">Showdown equity</Term>
@@ -115,22 +143,45 @@ export function DecisionSimulation({ endpoint, handNumber, cursor }) {
               ))}
             </tbody>
           </table>
+          {report.paths > 0 && (
+            <>
+              {reply && (
+                <div className="replyReview">
+                  <strong>
+                    {game.names[reply.seat]}
+                    {style && " · " + style}
+                  </strong>
+                  <p>
+                    Facing {label(wager)} · {pct(reply.fold)} fold · {pct(reply.call)} call ·{" "}
+                    {pct(reply.raise_to)} raise
+                  </p>
+                </div>
+              )}
+              {played.action !== "fold" && (
+                <p>
+                  After your move, opponents raised on this street in {pct(played.raise_rate)} of
+                  simulations and bet on a later street in {pct(played.later_bet_rate)}.
+                </p>
+              )}
+            </>
+          )}
           <p>
             {played.gap_chips < 0.005
               ? "Your move tied for or had the highest estimated value in this scenario."
-              : label(report.values[report.best_index]) +
-                " was worth an estimated " +
-                fmt(+played.gap_chips.toFixed(2)) +
-                " more chips than your move in this scenario."}
+              : played.gap_chips < 2 * played.gap_mc_se_chips
+                ? "The estimated gap is small relative to simulation noise. There is no clear advantage over your move."
+                : label(comparison) +
+                  " was worth an estimated " +
+                  fmt(+played.gap_chips.toFixed(2)) +
+                  " more chips than your move in this scenario."}
           </p>
           <small>
-            {report.method === "exact" ? "Exact enumeration" : "Monte Carlo"} · {fmt(report.deals)} deals
-            {report.method === "monte_carlo" &&
-              " · Equity SE " +
-                pct(report.equity_mc_se) +
-                " · Gap SE " +
-                fmt(+played.gap_mc_se_chips.toFixed(2)) +
-                " chips"}
+            Equity · {report.method === "exact" ? "Exact enumeration" : "Monte Carlo"} ·{" "}
+            {fmt(report.deals)} deals
+            {report.method === "monte_carlo" && " · Equity SE " + pct(report.equity_mc_se)}
+            {report.paths > 0 && " · " + fmt(report.paths) + " betting simulations per move"}
+            {(report.paths > 0 || report.method === "monte_carlo") &&
+              " · Gap SE " + fmt(+played.gap_mc_se_chips.toFixed(2)) + " chips"}
           </small>
           <p>
             Equity splits ties against all live opponents. EV includes side pots and refunds. These

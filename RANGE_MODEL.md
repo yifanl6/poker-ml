@@ -32,11 +32,13 @@ A separate check reconstructed 500 decision prefixes in Play. For the 783 record
 
 ## Practice bots
 
+The shipped Play v2 range model and scores below describe the original practice policy. Live bots now use a visible-card heuristic, prior results and public Hero tendencies. They receive no equity estimates. The analysis panel still uses the earlier model to approximate opponent holdings. These scores have yet to be revalidated for the adaptive bots.
+
 The Play v2 model trained on 4,000 simulated hands. A separate random seed produced 1,000 evaluation hands with 2,552 hero decisions and 6,854 opponent observations. The hero seat rotated and also used a practice bot policy. Half the hands used 100 BB stacks and the rest sampled each stack from 20 to 200 BB.
 
 Every seat independently draws one of six styles with equal probability. Each decision includes six style indicators in addition to the public features. Every third hand masks all styles during both training and evaluation, so the model learns an unknown-style case for Hidden tables. The bot log loss was 6.84483 on visible lineups and 6.90270 on hidden lineups. These subsets contain different hands.
 
-A bot evaluates 64 random runouts and varies its willingness to call, aggression and bet sizes by style. In unraised preflop pots, its entry threshold is capped at eight percentage points above an equal share of the pot because its equity estimate already counts all active seats. When facing a raise or a postflop bet with multiple opponents, the bot adds 40% of the chips other pending players could still call to its estimate of the pot. Each amount is capped by the other player's stack and the level the bot can match. This practice heuristic affects the fold decision only. The actual pot and deal are unchanged. The model forecasts the resulting behavior from observable information.
+During that study, each bot evaluated 64 random runouts and varied its willingness to call, aggression and bet sizes by style. In unraised preflop pots, the entry threshold was capped at eight percentage points above an equal share of the pot. Against a raise or a postflop bet with multiple opponents, the bot counted 40% of possible pending calls toward the pot for its fold decision only.
 
 | Range assumption | Exact holding log loss | Reduction with bot model, 95% interval |
 | --- | ---: | ---: |
@@ -44,11 +46,11 @@ A bot evaluates 64 random runouts and varies its willingness to call, aggression
 | Professional V2 | 8.54391 | 1.67794 [1.49855, 1.85852] |
 | Play bots | 6.86596 | Reference |
 
-The paired bootstrap resampled whole simulated hands 5,000 times. These results apply to the current bot policy in self-play. Human betting patterns, preset or custom lineups and custom stacks can produce different situations. Reassess the model whenever the bot policy changes.
+The paired bootstrap resampled whole simulated hands 5,000 times. These results apply to the earlier bot policy in self-play. Human betting patterns, preset or custom lineups and custom stacks can produce different situations.
 
 ## Reproduce
 
-Use the existing development-only multiway tables, V1 fold models and V1 out-of-fold scores. Run from the repository root.
+To reproduce the original practice study, use the bot policy at commit `820304a`. Running the bot study on the current checkout uses the revised policy. Use the existing development-only multiway tables, V1 fold models and V1 out-of-fold scores. Run from the repository root.
 
 ```sh
 .venv/bin/python -m src.range_v2_cv

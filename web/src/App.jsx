@@ -529,7 +529,12 @@ function App() {
           </p>
           <p>
             A raise amount is the total you commit on this street. Bots use their own cards and public
-            information. The table pauses for your decisions.
+            information. They never see your cards, the remaining deck or showdown equity.
+          </p>
+          <p>
+            Open Table history to see each player’s stats before this hand. Bots can put more pressure
+            on frequent folders and adjust to your raises. Their own wins and losses can temporarily
+            change how they play. A new table resets these reads.
           </p>
           <p>
             Select a wager in Action values to preview a bot response. Buttons below the table play the
@@ -541,6 +546,7 @@ function App() {
           </p>
           <p>
             Pause freezes the table. End game opens a review of every hand, including any unfinished one.
+            Select one of your decisions and try Adaptive betting to explore reraises and later bets.
             Choose Save review to keep the session in Saved hands.
           </p>
         </Modal>

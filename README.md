@@ -84,15 +84,19 @@ Choose **Table mode** before dealing. Each bot keeps its personality across hand
 | Hidden | Same independent draws as Mixed. Styles stay private during play and in reviews. |
 | Custom | Choose each bot's style by name. Balanced is the default for each selector. |
 
-Tight players enter fewer pots. Aggressive players raise more, calling stations continue with weaker hands, and maniacs can bet more than the pot. Balanced mixes actions according to estimated equity. These are fixed practice tendencies. Selecting a mode leaves the Research notebook and its strategy simulation unchanged.
+Tight players enter fewer pots. Aggressive players raise more, calling stations continue with weaker hands, and maniacs can bet more than the pot. Each bot keeps its personality throughout the session. Play settings leave the Research notebook and its strategy simulation unchanged.
 
 Choose a seat directly on the preview or use **Starting seat**. During your turn, **Hero equity** shows your estimated showdown share and, from the flop onward, your chance of being strictly ahead. Select a wager in **Action values** to preview the next bot's response. The buttons below the table play your move immediately. Choose **Bet** or **Raise** with the arrow for a custom amount. The history icon switches between analysis and the action log.
 
-The live panel uses practice bot ranges. It compares legal actions and half-pot and three-quarter-pot wagers, capped to legal totals. The highest displayed estimate is marked **Best EV**. This assumes each opponent responds independently given their simulated cards, treats raises as calls, and checks down the remaining streets. Use the estimates for practice. The session review lets you try your own call assumptions.
+The live panel tests legal actions including half-pot and three-quarter-pot wagers, capped to legal totals. **Best EV** marks the highest estimate. The simulator samples opponent cards from practice ranges and plays out up to 384 continuations per move. Opponents can fold, call, reraise and bet on later streets. After your initial move, a balanced bot plays your seat. Close estimates can change with sampling noise.
 
-Five bots act automatically. They estimate equity against random holdings from their own cards and the public board, then vary their decisions and sizes. They use a practice policy independent of the research models. The server handles dealing, legal actions, uncalled chips, side pots and payouts.
+**What the bots know**. A bot grades its own cards against the visible board, considers the price, stacks and public history, then chooses a legal move. It has no access to other hole cards, future cards, showdown equity or the analysis panel. The dealer resolves refunds, side pots and payouts.
 
-**Next hand** keeps your seat, rotates the button and deals fresh cards. Stacks carry over and busted seats rebuy at their original amounts. **New table** opens setup again. Refreshing the same tab resumes the current table while the local API process holds it in memory. **Pause** freezes the game, including bot actions and board deals, until you choose **Resume**.
+**Table history** shows each player's preflop participation, preflop raises, postflop aggression, folds when facing a price, last result and net big blinds. Each hand starts with a snapshot of earlier completed hands, including immediate folds. The stats follow the player as the button rotates and survive rebuys. A new table starts fresh.
+
+Bots apply more pressure if you frequently fold and may defend wider against your raises if you play aggressively. Small samples carry less weight. A loss can temporarily loosen a loose-aggressive player or tighten a tight-passive player. The effect of each result is capped at 10 BB and halves each hand. These are experimental practice rules. They do not establish how professional players respond to losses.
+
+**Next hand** keeps your seat, slides the dealer button one place around the felt and deals fresh cards. Stacks carry over and busted seats rebuy at their original amounts. **New table** opens setup again. Refreshing the same tab resumes the current table while the local API process holds it in memory. **Pause** freezes the game, including bot actions and board deals, until you choose **Resume**.
 
 **End game** asks for confirmation and opens a read-only session review. Select a hand, use the timeline or jump to your previous or next decision. Decision shortcuts stop immediately before the move. Step forward to see the action. The review shows cards as they were revealed. Ending mid-hand keeps the partial hand for review without dealing more cards or awarding its pot. Net chips and big blinds sum the changes across completed hands, excluding rebuys.
 
@@ -100,13 +104,13 @@ Choose **Save review** before leaving the session to keep a copy in PostgreSQL. 
 
 ## Simulate a Play decision
 
-After **End and review**, use **Previous decision** or **Next decision** to stop just before a move you made. Select the assumed call rate and click **Simulate decision**. This also works on practice reviews opened from **Saved hands**. Changing the rate lets you compare scenarios with the same card draws.
+After **End and review**, use **Previous decision** or **Next decision** to stop just before a move you made. Choose **Adaptive betting** and click **Simulate decision**. This also works on practice reviews opened from **Saved hands**. Reviews use up to 768 betting simulations per move with the same sampled cards across alternatives. They use the visible lineup and the table history available at that decision. On Hidden tables, simulated personalities start equally likely and are weighted by prior public participation and raising rates.
 
 The panel shows current lead after the flop, showdown odds, equity, the price of a call and estimated net chips for each tested action. It highlights your move and includes its exact bet size. Equity assumes every live hand reaches showdown and shares ties. Action values also account for side pots, odd chips, folds and uncalled chips.
 
-Play reviews use a [range model trained on practice bots](RANGE_MODEL.md). Every legal two-card combination starts equally likely. Each bot's earlier actions update its range. Your cards and the visible board remove impossible combinations, and the simulation excludes collisions across seats.
+Play analytics use a [range model trained on an earlier version of the practice bots](RANGE_MODEL.md). Each bot's earlier actions update its range. Your cards and the visible board remove impossible combinations, and the simulation excludes collisions across seats. These ranges remain approximate until evaluated against the new adaptive policy.
 
-Treat action values as a sensitivity exercise. After your bet or raise, each opponent who can respond calls independently at the chosen rate, regardless of cards or size. After your check or call, everyone checks or matches the outstanding price up to their stack. There are no further bets. A large raise can look especially profitable under these assumptions. The [simulation API](API.md#practice-decision-simulations) supports weighted ranges and custom wager totals.
+Select a **Fixed** call rate for a simpler comparison. After your bet or raise, opponents who can respond call independently at the chosen rate, regardless of cards or size. After your check or call, everyone checks or matches the outstanding price up to their stack. There are no further bets in this mode. A large raise can look especially profitable under these assumptions. The [simulation API](API.md#practice-decision-simulations) supports weighted ranges and custom wager totals.
 
 ## Explore a hand
 

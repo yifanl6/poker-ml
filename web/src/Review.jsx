@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react"
+import { PlayerReads } from "./PlayerReads"
 import { PageHeader } from "./PageHeader"
 import { GlossaryContext, Term } from "./Glossary"
 import { personalities, tableModes } from "./opponents"
@@ -147,7 +148,14 @@ export function Review({ review, gameId, reviewId, exit }) {
   const { frames, events } = hands[index]
   const length = frames.length - 1
   const state = { ...frames[cursor], events: events.slice(0, cursor + 2) }
-  const game = { names, state, revision: cursor }
+  const game = {
+    names,
+    state,
+    revision: cursor,
+    profiles: hands[index].profiles,
+    table_mode: review.table_mode,
+    bot_personalities: review.bot_personalities,
+  }
   const summaries = React.useMemo(() => hands.map(summarize), [hands])
   const completed = summaries.filter((h) => h.delta !== null)
   const net = completed.reduce((sum, h) => sum + h.delta, 0)
@@ -254,10 +262,12 @@ export function Review({ review, gameId, reviewId, exit }) {
               <DecisionSimulation
                 key={index + "-" + cursor}
                 endpoint={gameId ? "/v1/play/" + gameId : "/v1/reviews/" + reviewId}
+                game={game}
                 handNumber={index + 1}
                 cursor={cursor}
               />
             )}
+            <PlayerReads profiles={game.profiles} names={names} hero={state.hero} />
             <HandLog game={game} jump={jump} />
           </div>
         </div>

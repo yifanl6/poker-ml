@@ -53,7 +53,9 @@ Custom requires five `bot_personalities` in the same order as `bot_stacks`. Vali
 {"table_mode":"custom","seat":"p3","bot_personalities":["maniac","balanced","calling_station","tight_aggressive","loose_aggressive"]}
 ```
 
-Table responses and saved reviews include `table_mode` and a seat-to-style map in `bot_personalities`. Hidden omits the map entirely. Live forecasts and bot range updates use only visible styles. Hidden uses the unknown-style estimate, and legacy reviews use Balanced as a proxy.
+Table responses and saved reviews include `table_mode` and a seat-to-style map in `bot_personalities`. Hidden omits the map entirely. On Hidden tables, the range model uses its unknown-style estimate. Betting simulations sample styles independently by seat, uniformly at first and then weighted by earlier public VPIP and PFR. Reviews predating table modes use Balanced as a proxy.
+
+Live tables and new recorded hands include `profiles` keyed by seat. Each snapshot contains `hands`, `vpip`, `pfr`, `aggression`, `fold_rate`, `faced`, `last_bb`, `net_bb` and `momentum` from completed hands before the deal. Undefined rates and the first previous result are null. Each result updates momentum to half its previous value plus half the latest result in BB divided by 10 and clipped to [−1, 1]. Reviews reconstruct missing snapshots from earlier hands. Rebuys do not count as profit.
 
 Use the returned `id` and latest `revision` for each step. For example, `{"revision":0,"action":"raise","to":21}` raises to 21 total on the current street. Only `bet` and `raise` accept `to`. Choose from `state.legal_actions` when `state.actor` is the human. Use `advance` for one bot action or the next board, and `next` after settlement. A stale revision returns 409. Fetch the latest state before proceeding.
 
@@ -69,14 +71,14 @@ Use the revision from the current table. The server returns 409 for stale revisi
 
 The server samples 2,048 compatible deals from the Play bot model or enumerates small spaces exactly. `equity` splits ties. `current_ahead` excludes ties and is null preflop. `pot_ratio` gives eligible chips already in the pot per chip to call, or null for a free check.
 
-Each row in `values` includes `action`, a street total `to` for wagers, and estimated net `ev_bb`. Quick wagers add 50% or 75% of the pot after calling, rounded to whole chips and clipped to legal limits. For each wager, `reply` gives the next responding seat and the probability of each response in `fold`, `call` and `raise_to`. The response classifier uses each simulated holding and the proposed price. EV treats raises as calls, ignores intervening responses when estimating each bot's likelihood of continuing, and assumes no later betting. After checking or calling, all live opponents match the price up to their stacks.
+Each row in `values` includes `action`, a street total `to` for wagers, and estimated net `ev_bb`. Quick wagers add 50% or 75% of the pot after calling, rounded to whole chips and clipped to legal limits. For each wager, `reply` gives the next responding seat and probabilities in `fold`, `call` and `raise_to`. The server runs 384 paired betting simulations per action. The `exact` flag covers equity only. Simulated bots and live bots use their own cards and public information. Neither receives equity estimates.
 
 ### Practice decision simulations
 
 Choose the frame immediately before a recorded human action. The hand number starts at 1 and the cursor starts at 0 after both blinds. For example, if you started in seat 3, you can analyze the first preflop decision with this request after ending the game.
 
 ```json
-{"hand_number":1,"cursor":0,"range_mode":"bots","call_probability":0.5,"trials":4096,"seed":42}
+{"hand_number":1,"cursor":0,"range_mode":"bots","response_mode":"adaptive","trials":4096,"seed":42}
 ```
 
 Both simulation routes accept the same fields. Active and paused sessions return 409. Missing records return 404. Bot actions, unplayed decisions, invalid sizes and incompatible ranges return 422. The engine uses the public frame, your own cards and your selected action. It never conditions on subsequent events, revealed opponent hands or the actual runout.
@@ -84,8 +86,9 @@ Both simulation routes accept the same fields. Active and paused sessions return
 - `range_mode` defaults to `"uniform"` for API clients. The Play review panel requests `"bots"` for the model trained on simulated Play hands. Use `"trained"` to explore how the same actions would look under the professional V2 model. Both models start uniform and use each live opponent's earlier actions. See [range validation](RANGE_MODEL.md).
 - `ranges` optionally assigns positive relative weights to unordered holdings for live opponents, such as `{"p2":{"AsKd":3,"QdQh":1}}`. Manual entries override the chosen model seat by seat. Known cards and collisions are excluded, then compatible deals are renormalized.
 - `wager_totals` adds up to eight legal total street commitments. The default set includes passive actions, the minimum, half pot, pot, all-in and your exact move, respecting raise limits. Pot fractions apply after matching the current price.
-- `call_probability` defaults to 1. Each opponent facing a new wager independently calls with this probability or folds. The probability is independent of cards and size. All-in opponents stay in. After passive moves, everyone matches outstanding bets up to their stack. No later bets or raises are modeled.
-- `trials` ranges from 256 to 20,000 and defaults to 4,096. The seed defaults to 42. The engine enumerates small spaces with up to 50,000 combinations before collision filtering. Larger spaces use shared Monte Carlo deals. Both methods average possible sets of callers exactly.
+- In `response_mode: "adaptive"` (default), play continues under the table rules, including reraises, short all-ins and later betting. Hero follows a balanced policy after the tested move. The response includes the prior `profiles` and `paths` (up to 768 per action). Each value includes `reply` for wagers, `raise_rate` for any opponent raise on this street and `later_bet_rate` for any later opponent wager before Hero exits. These rates use all simulated paths as the denominator.
+- In `response_mode: "fixed"`, `call_probability` defaults to 1. Opponents independently call a new wager at that rate or fold. After passive moves, everyone matches outstanding bets up to their stack. No later bets or raises occur. The engine averages over caller combinations and returns `paths: 0`. Supplying only `call_probability` selects fixed mode for older clients.
+- `trials` ranges from 256 to 20,000 and defaults to 4,096. The seed defaults to 42. For equity, the engine enumerates small spaces with up to 50,000 combinations before collision filtering. Larger spaces use Monte Carlo deals. Adaptive betting always uses simulation, sharing holdings, runouts and a random seed across candidate moves.
 
 The response echoes `range_mode`. Each seat in `opponent_ranges` reports its `source` (`uniform`, `manual`, `ranges_play_v2` or `ranges_v2`), the number of supported `combinations` and up to five `top_classes` with probability mass summed across suits. Uniform seats have an empty class summary. These probabilities precede collision filtering between opponents. `weighted_seats` lists seats using manual or learned probabilities.
 

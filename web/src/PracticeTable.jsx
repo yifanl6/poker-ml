@@ -1,4 +1,5 @@
 import React, { useState } from "react"
+import { PlayerReads } from "./PlayerReads"
 import { PageHeader } from "./PageHeader"
 import { Term } from "./Glossary"
 import { Card } from "./Table"
@@ -140,13 +141,21 @@ export function Insights({ game, report, retry }) {
             </div>
           </section>
           {selected && <Responses move={selected} game={game} />}
+          <PlayerReads profiles={game.profiles} names={game.names} hero={s.hero} />
           <div className="assumptions">
             {game.table_mode === "hidden" && (
               <p>Forecasts use public actions without the hidden styles.</p>
             )}
             {selected && <p>Select a wager above to compare bot responses.</p>}
             <p>
-              Estimated EV counts raises as calls and assumes no later betting. Actual play can differ.
+              {report.paths ? (
+                <>
+                  {fmt(report.paths)} simulated hands per move. Bots can reraise and bet on later
+                  streets. Your later decisions use a balanced style.
+                </>
+              ) : (
+                "This server uses simplified betting."
+              )}
             </p>
           </div>
         </>

@@ -4,6 +4,7 @@ import { Moves } from "./Controls"
 import { CardPicker, PokerTable, StreetBar } from "./Table"
 import { History, Pause, Play, Plus, Square, Shuffle } from "lucide-react"
 import { PracticeHeader, Insights } from "./PracticeTable"
+import { PlayerReads } from "./PlayerReads"
 import { personalities, tableModes } from "./opponents"
 import "./practice.css"
 import { GlossaryContext, Term } from "./Glossary"
@@ -347,6 +348,7 @@ function LiveTable({ game, step, busy, change, end }) {
           <div className="liveLog">
             <HandLog game={game} />
             <Blinds game={game} />
+            <PlayerReads profiles={game.profiles} names={game.names} hero={s.hero} />
           </div>
         )}
       </div>

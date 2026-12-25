@@ -539,3 +539,52 @@
 .reviewLineup strong {
   color: var(--mint);
 }
+
+.playerReads {
+  min-width: 0;
+  padding: var(--pad, 16px);
+  border-top: 1px solid var(--line);
+}
+.reviewDetails .playerReads {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.playerReads summary {
+  color: var(--mint);
+  font-size: 13px;
+  cursor: pointer;
+}
+.readScroll {
+  overflow-x: auto;
+  margin-top: 10px;
+}
+.playerReads table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 500 12px var(--data);
+  white-space: nowrap;
+  text-align: right;
+}
+.playerReads :is(th, td) {
+  padding: 7px 5px;
+  border-bottom: 1px solid var(--line);
+}
+.playerReads th:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--panel);
+  text-align: left;
+  max-width: 90px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.playerReads p,
+.replyReview p {
+  margin-top: 8px;
+  font-size: 12px;
+}
+.readHero,
+.replyReview strong {
+  color: var(--mint);
+}
