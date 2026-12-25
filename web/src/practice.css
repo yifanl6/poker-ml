@@ -28,7 +28,7 @@ main.practice {
   height: 31px;
   background: #122d29;
   border: 1px solid #245e50;
-  border-radius: 6px;
+  border-radius: 3px;
   padding: 7px;
 }
 .practiceNav nav button {
@@ -56,7 +56,7 @@ main.practice {
   background: #1a2029;
   border: 1px solid var(--line);
   color: var(--soft);
-  border-radius: 24px;
+  border-radius: 6px;
   padding: 6px;
 }
 .practiceNav .help svg {
@@ -95,7 +95,7 @@ main.practice {
 .practiceHead .tools button,
 .practice .playSetup button.secondary {
   height: 34px;
-  border-radius: 6px;
+  border-radius: 3px;
   font-size: 12px;
   padding: 0 12px;
   gap: 6px;
@@ -139,7 +139,7 @@ main.practice {
   border: 1px solid #20634f;
   color: var(--mint);
   padding: 3px 8px;
-  border-radius: 4px;
+  border-radius: 2px;
   font:
     700 11.5px "DM Sans Variable",
     sans-serif;
@@ -152,7 +152,7 @@ main.practice {
 }
 .logSwitch {
   padding: 6px;
-  border-radius: 5px;
+  border-radius: 3px;
   color: var(--soft);
 }
 .logSwitch[aria-pressed="true"],
@@ -214,7 +214,7 @@ main.practice {
 .liveSpace .moveBtns button {
   min-width: 0;
   height: 35px;
-  border-radius: 6px;
+  border-radius: 3px;
   font-size: 12px;
   padding: 0 13px;
 }
@@ -236,7 +236,7 @@ main.practice {
 .liveLog {
   background: var(--slate);
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 6px;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -270,7 +270,7 @@ main.practice {
   padding: 2px 7px;
   font: 500 10.5px var(--mono);
   color: var(--lilac);
-  border-radius: 4px;
+  border-radius: 2px;
   border: 1px solid #545977;
   background: #303447;
 }
@@ -324,7 +324,7 @@ main.practice {
   color: var(--lilac);
 }
 .playValues .topEV {
-  border-radius: 5px;
+  border-radius: 3px;
   background: #203b38;
   font-weight: 700;
 }
@@ -333,7 +333,7 @@ main.practice {
   color: var(--mint);
 }
 .playValues em {
-  border-radius: 3px;
+  border-radius: 2px;
   border: 1px solid #367961;
   background: #215046;
   padding: 1px 5px;
@@ -359,7 +359,7 @@ main.practice {
 .forecast div,
 .forecast i {
   height: 7px;
-  border-radius: 6px;
+  border-radius: 3px;
 }
 .forecast i {
   display: block;
@@ -437,7 +437,7 @@ main.practice {
   font-size: 14px;
   font-weight: 500;
   padding: 9px;
-  border-radius: 6px;
+  border-radius: 3px;
 }
 .practice .playSetup .inline {
   border-bottom: 1px solid var(--line);
@@ -459,7 +459,7 @@ main.practice {
   height: 39px;
   font-size: 16px;
   box-shadow: none;
-  border-radius: 3px;
+  border-radius: 2px;
   gap: 1px;
 }
 .practice .playSetup .deck button[aria-pressed="true"] {
@@ -681,7 +681,7 @@ main.practice {
 .opponentSetup select {
   min-width: 0;
   width: 100%;
-  border-radius: 6px;
+  border-radius: 3px;
   padding: 8px;
   color: #edf0f7;
   font-size: 14px;

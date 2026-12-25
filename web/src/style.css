@@ -113,7 +113,7 @@ input,
 select {
   background: #0e1520;
   border: 1px solid #36465a;
-  border-radius: 8px;
+  border-radius: 4px;
   padding: 9px 12px;
   min-width: 0;
 }
@@ -175,7 +175,7 @@ nav button[aria-current="page"]:after {
   right: -5px;
   background: var(--mint);
   height: 3px;
-  border-radius: 4px;
+  border-radius: 2px;
 }
 .inline,
 .tools,
@@ -206,7 +206,7 @@ nav button[aria-current="page"]:after {
   flex-shrink: 0;
 }
 .icon {
-  border-radius: 8px;
+  border-radius: 4px;
   color: var(--muted);
   padding: 9px;
 }
@@ -271,7 +271,7 @@ main {
 .fold,
 .raise {
   height: 39px;
-  border-radius: 9px;
+  border-radius: 4px;
   padding: 0 16px;
   font-size: 14px;
   white-space: nowrap;
@@ -308,7 +308,7 @@ main {
 .pop {
   border: 1px solid var(--line);
   background: var(--panel);
-  border-radius: 16px;
+  border-radius: 6px;
   box-shadow: 0 5px 19px #04060a15;
 }
 .workspace {
@@ -344,7 +344,7 @@ main {
 }
 .pill {
   display: inline-block;
-  border-radius: 6px;
+  border-radius: 3px;
   padding: 4px 9px;
   letter-spacing: 1px;
   font-size: 11px;
@@ -438,7 +438,7 @@ main {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  border-radius: clamp(5px, 0.75cqw, 9px);
+  border-radius: 3px;
   background: linear-gradient(145deg, #fff, #eef3f8);
   box-shadow:
     0 3px 1px #bcc5cb,
@@ -468,7 +468,7 @@ main {
 .mini {
   --cardw: 33px;
   --cardh: 46px;
-  border-radius: 4px;
+  border-radius: 2px;
 }
 .pot {
   bottom: calc(100% + 2.1cqw);
@@ -478,7 +478,7 @@ main {
   background: #052c29bc;
   color: #d4ede5;
   font-size: 13px;
-  border-radius: 20px;
+  border-radius: 6px;
   border: 1px solid #7bcdc329;
   box-shadow: 0 2px 8px #092c2433;
 }
@@ -526,7 +526,7 @@ main {
   gap: clamp(5px, 0.9cqw, 10px);
   border: 1px solid #465362;
   background: linear-gradient(155deg, #202b38, #101720 78%);
-  border-radius: 13px;
+  border-radius: 6px;
   padding: clamp(5px, 0.85cqw, 9px);
   min-width: clamp(126px, 18.6cqw, 177px);
   box-shadow:
@@ -536,7 +536,7 @@ main {
 }
 .avatar {
   width: clamp(30px, 4.55cqw, 45px);
-  border-radius: 50%;
+  border-radius: 5px;
   box-shadow: 0 0 0 2px #ffffff16;
   flex-shrink: 0;
 }
@@ -548,7 +548,7 @@ main {
   background: #2b3644;
   color: #b5c5d7;
   padding: 1px 4px;
-  border-radius: 4px;
+  border-radius: 2px;
 }
 .identity {
   display: flex;
@@ -655,7 +655,7 @@ main {
   width: var(--cardw);
   height: var(--cardh);
   border: 1px dashed #bfe8d285;
-  border-radius: 5px;
+  border-radius: 3px;
 }
 .hole.back {
   bottom: calc(100% - 7px);
@@ -664,7 +664,7 @@ main {
   height: clamp(30px, 4.2cqw, 43px);
   width: clamp(22px, 3.2cqw, 33px);
   border: 2px solid #b6cabf;
-  border-radius: 5px;
+  border-radius: 3px;
   background-color: #23466c;
   background-image:
     repeating-linear-gradient(45deg, #87bfeb55 0 1px, transparent 1px 4px),
@@ -686,7 +686,7 @@ main {
 }
 .stake {
   font: 500 clamp(10px, 1.33cqw, 13px) var(--mono);
-  border-radius: 20px;
+  border-radius: 6px;
   background: #0a352fc9;
   border: 1px solid #79c5ae38;
   padding: 3px 7px;
@@ -723,7 +723,7 @@ main {
   padding: 16px 22px;
   background: #141e2b;
   border-top: 1px solid #2a3645;
-  border-radius: 0 0 16px 16px;
+  border-radius: 0 0 6px 6px;
   position: relative;
   z-index: 3;
 }
@@ -780,7 +780,7 @@ main {
 .presets button {
   padding: 7px 11px;
   background: #26384d;
-  border-radius: 6px;
+  border-radius: 3px;
   font-size: 13px;
 }
 .playback {
@@ -807,7 +807,7 @@ main {
 .controls .play {
   height: 40px;
   width: 40px;
-  border-radius: 50%;
+  border-radius: 4px;
   background: #25453f;
   color: var(--mint);
 }
@@ -818,7 +818,7 @@ main {
 .speed {
   background: #1d2939;
   border: 1px solid #334054;
-  border-radius: 7px;
+  border-radius: 4px;
   height: 32px;
   min-width: 44px;
 }
@@ -907,7 +907,7 @@ main {
   color: var(--muted);
   font-size: 11px;
   padding: 3px 7px;
-  border-radius: 6px;
+  border-radius: 3px;
   background: #202c3c;
 }
 .rings {
@@ -956,7 +956,7 @@ main {
   margin-top: 6px;
   background: #1c2634;
   border: 1px solid #2a3646;
-  border-radius: 8px;
+  border-radius: 4px;
   font-size: 13px;
   padding: 7px 11px;
   gap: 7px;
@@ -980,7 +980,7 @@ main {
   font-weight: 700;
   background: #205747;
   padding: 2px 5px;
-  border-radius: 4px;
+  border-radius: 2px;
   white-space: nowrap;
 }
 .valueRow b {
@@ -1048,7 +1048,7 @@ main {
   flex: 1;
   text-align: center;
   padding: 5px 1px;
-  border-radius: 6px;
+  border-radius: 3px;
   color: #e1e9f6;
 }
 .combos small {
@@ -1071,7 +1071,7 @@ main {
 .diverging {
   background: #253244;
   height: 6px;
-  border-radius: 4px;
+  border-radius: 2px;
   margin-top: 8px;
   position: relative;
 }
@@ -1080,7 +1080,7 @@ main {
   position: absolute;
   background: var(--mint);
   height: 100%;
-  border-radius: 4px;
+  border-radius: 2px;
 }
 .log {
   max-height: 680px;
@@ -1093,7 +1093,7 @@ main {
   color: #c4d3e4;
   padding: 11px 10px;
   font-size: 13px;
-  border-radius: 6px;
+  border-radius: 3px;
 }
 .log small {
   display: inline-block;
@@ -1151,7 +1151,7 @@ dialog::backdrop {
 }
 .deck button {
   border: 2px solid transparent;
-  border-radius: 7px;
+  border-radius: 4px;
   padding-bottom: 3px;
 }
 .deck button[aria-pressed="true"] {
@@ -1171,7 +1171,7 @@ dialog::backdrop {
 }
 .example {
   padding: 10px;
-  border-radius: 10px;
+  border-radius: 4px;
   background: var(--bg);
   border: 1px solid var(--line);
 }
@@ -1211,7 +1211,7 @@ dialog::backdrop {
   font-weight: 600;
   background: #193832;
   border: 1px solid #3b947a;
-  border-radius: 10px;
+  border-radius: 4px;
   padding: 12px 22px;
   gap: 10px;
   z-index: 9;
@@ -1231,13 +1231,13 @@ dialog::backdrop {
   gap: 4px;
   padding: 4px;
   background: #111c29;
-  border-radius: 10px;
+  border-radius: 4px;
   width: max-content;
   max-width: 100%;
 }
 .switcher button {
   padding: 10px 16px;
-  border-radius: 7px;
+  border-radius: 4px;
   color: var(--muted);
 }
 .switcher button.active,
@@ -1279,7 +1279,7 @@ dialog::backdrop {
   width: 100%;
   text-align: right;
   padding: 14px 10px;
-  border-radius: 8px;
+  border-radius: 4px;
   font: 500 13px var(--mono);
   gap: 5px;
 }
@@ -1300,7 +1300,7 @@ dialog::backdrop {
   padding: 17px;
   color: #c3d1e0;
   background: #1b2736;
-  border-radius: 9px;
+  border-radius: 4px;
   margin-top: 24px;
 }
 .report svg {
@@ -1594,7 +1594,7 @@ dialog::backdrop {
     min-width: 94px;
     gap: 4px;
     padding: 5px;
-    border-radius: 10px;
+    border-radius: 4px;
   }
   .avatar {
     width: 25px;

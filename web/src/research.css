@@ -45,7 +45,7 @@ main.research {
   text-decoration: none;
   font-size: 13px;
   text-align: left;
-  border-radius: 7px;
+  border-radius: 4px;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -159,7 +159,7 @@ main.research {
   align-items: center;
   gap: 24px;
   border: 1px solid #29504e;
-  border-radius: 14px;
+  border-radius: 6px;
   padding: clamp(18px, 2.5vw, 32px);
   margin: 4px 0;
 }
@@ -195,7 +195,7 @@ main.research {
 .studyNote {
   font-size: 14px;
   background: #121b27;
-  border-radius: 9px;
+  border-radius: 4px;
   padding: 15px 18px;
   border: 1px solid var(--line);
 }
@@ -218,7 +218,7 @@ main.research {
 .studyCallout {
   padding: 17px 20px;
   border-left: 3px solid var(--mint);
-  border-radius: 0 10px 10px 0;
+  border-radius: 0 3px 3px 0;
   background: #11252a;
 }
 .studyCallout > b {
@@ -230,7 +230,7 @@ main.research {
   background: var(--panel);
   border: 1px solid var(--line);
   padding: clamp(12px, 2vw, 22px);
-  border-radius: 14px;
+  border-radius: 6px;
 }
 .specList {
   display: grid;
@@ -243,7 +243,7 @@ main.research {
   gap: 8px;
   padding: 12px;
   color: #c0cfe0;
-  border-radius: 7px;
+  border-radius: 4px;
 }
 .specList button:hover,
 .foldPicker button:hover {
@@ -282,7 +282,7 @@ main.research {
   font-size: 13px;
 }
 .depthGrid button {
-  border-radius: 6px;
+  border-radius: 3px;
   padding: 15px 0;
   border: 1px solid transparent;
 }
@@ -316,11 +316,11 @@ main.research {
   padding: 15px;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 6px;
   gap: 7px;
 }
 .actionTape span {
-  border-radius: 6px;
+  border-radius: 3px;
   background: #243042;
   font-size: 12px;
   color: #c5d3e9;
@@ -347,7 +347,7 @@ main.research {
   background: #263243;
   width: 35px;
   height: 32px;
-  border-radius: 6px;
+  border-radius: 3px;
 }
 .trialGrid {
   display: grid;

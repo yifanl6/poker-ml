@@ -3,7 +3,7 @@
   color: #c0ccdb;
   font-size: 13px;
   padding: 9px;
-  border-radius: 8px;
+  border-radius: 4px;
 }
 .glossaryToggle + .help {
   margin-left: 6px;
@@ -62,7 +62,7 @@ dialog:has(.definition),
 dialog:has(.glossary) {
   width: min(94vw, 470px);
   max-height: 92dvh;
-  border-radius: 16px;
+  border-radius: 6px;
 }
 dialog:has(.glossary) {
   width: min(94vw, 540px);
@@ -78,7 +78,7 @@ dialog:has(.glossary) {
   padding: 0 12px;
   background: var(--bg);
   border: 1px solid #354458;
-  border-radius: 9px;
+  border-radius: 4px;
   color: var(--muted);
 }
 .termSearch:focus-within {
@@ -158,7 +158,7 @@ dialog:has(.glossary) {
   margin-top: 12px;
   padding: 12px 14px;
   border-left: 3px solid var(--mint);
-  border-radius: 0 8px 8px 0;
+  border-radius: 0 3px 3px 0;
   background: #152f30;
   color: #c2f6e5;
   font-size: 14px;
@@ -170,7 +170,7 @@ dialog:has(.glossary) {
   width: min(260px, calc(100vw - 16px));
   padding: 10px 13px;
   border: 1px solid #405362;
-  border-radius: 9px;
+  border-radius: 4px;
   background: #18232f;
   box-shadow: 0 8px 24px #01060c66;
   color: #cfdae6;
