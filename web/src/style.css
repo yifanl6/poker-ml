@@ -1685,3 +1685,41 @@ dialog::backdrop {
   color: var(--mint);
   background: #183d38;
 }
+
+/* One persistent button on the felt, clear of folded badges, cards and bets. */
+.stage > .feltDealer {
+  z-index: 3;
+  width: clamp(20px, 3.4cqw, 28px);
+  height: auto;
+  aspect-ratio: 1;
+  border: 2px solid #e1e3db;
+  background: #fcfaf3;
+  box-shadow: inset 0 0 0 1px #64766e, 0 3px 0 #a4afa7, 0 5px 6px #0006;
+  transform: translate(-50%, -50%);
+  transition: left 540ms cubic-bezier(.23, .8, .3, 1), top 540ms cubic-bezier(.23, .8, .3, 1);
+}
+.feltDealer[data-spot="0"] { left: 61%; top: 73%; }
+.feltDealer[data-spot="1"] { left: 29%; top: 70%; }
+.feltDealer[data-spot="2"] { left: 29%; top: 27%; }
+.feltDealer[data-spot="3"] { left: 39%; top: 23%; }
+.feltDealer[data-spot="4"] { left: 71%; top: 27%; }
+.feltDealer[data-spot="5"] { left: 71%; top: 70%; }
+@container (max-width: 650px) {
+  .feltDealer[data-spot="0"] { left: 66%; top: 74%; }
+  .feltDealer[data-spot="1"] { left: 34%; top: 69%; }
+  .feltDealer[data-spot="2"] { left: 33%; top: 28%; }
+  .feltDealer[data-spot="3"] { left: 36%; top: 21%; }
+  .feltDealer[data-spot="4"] { left: 67%; top: 28%; }
+  .feltDealer[data-spot="5"] { left: 66%; top: 69%; }
+}
+@container (max-width: 420px) {
+  .feltDealer[data-spot="0"] { left: 67%; top: 74%; }
+  .feltDealer[data-spot="1"] { left: 39%; top: 67%; }
+  .feltDealer[data-spot="2"] { left: 38%; top: 29%; }
+  .feltDealer[data-spot="3"] { left: 33%; top: 20%; }
+  .feltDealer[data-spot="4"] { left: 62%; top: 29%; }
+  .feltDealer[data-spot="5"] { left: 61%; top: 67%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage > .feltDealer { transition: none; }
+}

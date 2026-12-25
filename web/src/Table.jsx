@@ -188,11 +188,6 @@ function Seat({ player: p, state: s, game, spot, choose }) {
             onClick={() => choose(p.seat)}
           />
         )}
-        {p.position === "BTN" && (
-          <span className="buttonChip">
-            <Term name="BTN">D</Term>
-          </span>
-        )}
       </div>
       {p.folded ? (
         <div className="foldLabel">Folded</div>
@@ -241,6 +236,8 @@ export function TableStage({ label, pot, paid, board, children }) {
 
 export function PokerTable({ state: s, game, choose }) {
   const heroIndex = seats.indexOf(s.hero)
+  const spotFor = (i) => (game.names ? (i + 1) % 6 : (i - heroIndex + 6) % 6)
+  const dealer = s.players.findIndex((p) => p.position === "BTN")
   return (
     <TableStage
       label="Six-seat poker table"
@@ -250,8 +247,18 @@ export function PokerTable({ state: s, game, choose }) {
         <Card key={i} code={s.board[i]} />
       ))}
     >
+      {dealer >= 0 && (
+        <span
+          className="buttonChip feltDealer"
+          data-spot={spotFor(dealer)}
+          aria-label={"Dealer · " + nameOf(game, s.players[dealer].seat)}
+          role="group"
+        >
+          <Term name="BTN">D</Term>
+        </span>
+      )}
       {s.players.map((p, i) => {
-        const spot = game.names ? (i + 1) % 6 : (i - heroIndex + 6) % 6
+        const spot = spotFor(i)
         return (
           <React.Fragment key={p.seat}>
             <Seat player={p} state={s} game={game} spot={spot} choose={choose} />
