@@ -6,6 +6,8 @@ For Phases 4 and 5, follow the [Docker and Kubernetes lab](ops/README.md) to run
 
 ## Run the application
 
+For the fastest Play analysis, Docker builds the native simulation loop automatically. For a local Python install, follow the [optional compiler steps and Phase 7 benchmarks](ops/play_performance.md). Live equity and pot odds appear first, followed by action values and opponent responses. You can act while those calculations run.
+
 Use Python 3.11, Node.js 22.12 or newer and npm. From the project root on macOS or Linux, run
 
 ```sh
