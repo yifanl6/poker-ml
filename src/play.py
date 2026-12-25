@@ -5,7 +5,7 @@ from secrets import SystemRandom
 
 import eval7
 
-from src.bots import choose_action
+from src.bots import adjustments, card_grade, choose_action
 from src.replay import SEATS, STREETS
 from src.strength import DECK, hand_score, known_cards
 from src.table import POSITIONS
@@ -49,33 +49,25 @@ def payouts(committed, live, scores, button):
     return awards, pots
 
 
-def bot_move(*, cards, board, opponents, pot, options, rng, big, pending_chips=0, personality="balanced"):
-    """Sample a decision from the bot's own cards and public betting information."""
-    available = [card for card in DECK if card not in cards and card not in board]
-    count = 64
-    share = 0
-    for _ in range(count):
-        draw = rng.sample(available, 5 - len(board) + 2 * opponents)
-        final = [DECK[c] for c in board + draw[:5 - len(board)]]
-        score = eval7.evaluate(final + [DECK[c] for c in cards])
-        tied = 1
-        for j in range(5 - len(board), len(draw), 2):
-            rival = eval7.evaluate(final + [DECK[draw[j]], DECK[draw[j + 1]]])
-            if rival > score:
-                break
-            tied += rival == score
-        else:
-            share += 1 / tied
-
-    return choose_action(share / count, opponents, pot, options, rng, personality,
-                         unraised=not board and options["high"] == big, pending_chips=pending_chips)
+def bot_move(*, cards, board, opponents, pot, options, rng, big, pending_chips=0,
+             personality="balanced", adjustment=(0., 0.)):
+    """Policy boundary. No deck, other holdings, future board or analyst outputs."""
+    grade = card_grade(tuple(cards), tuple(board))
+    # Scale the grade for crowding at a full table. This is a decision threshold,
+    # not a probability forecast. No opponent hands or runouts are generated.
+    strength = (.08 + .053 * grade) / (1 + .31 * (opponents - 1))
+    return choose_action(strength, opponents, pot, options, rng, personality,
+                         unraised=not board and options["high"] == big,
+                         pending_chips=pending_chips, adjustment=adjustment)
 
 
 class Hand:
-    def __init__(self, stacks, small, big, hero, cards=None, *, button=5, rng=None, personalities=None):
+    def __init__(self, stacks, small, big, hero, cards=None, *, button=5, rng=None, personalities=None,
+                 profiles=None):
         if len(stacks) != 6 or min(stacks) < 1 or not 0 < small < big:
             raise ValueError("Use six positive stacks and a small blind below the big blind.")
         self.personalities = personalities or {}
+        self.profiles = profiles or {}
         self.start = list(stacks)
         self.stacks = list(stacks)
         self.small, self.big = small, big
@@ -88,7 +80,7 @@ class Hand:
         self.events = deque(maxlen=200)
         self.result = None
 
-        # Keep the physical deal separate from bot simulation draws.
+        # Keep physical deals independent of policy randomization.
         dealer = rng or SystemRandom()
         chosen = list(known_cards(cards, ())[0]) if cards is not None else []
         self.deck = [card for card in DECK if card not in chosen]
@@ -118,6 +110,7 @@ class Hand:
         self.events.append(dict(seat=SEATS[i], action=action, amount=amount))
 
     def begin_round(self, order):
+        self.aggressor = None
         self.increment = self.big
         self.acted_at = {}
         self.pending = [i for i in order if i in self.live and self.stacks[i]]
@@ -170,6 +163,7 @@ class Hand:
         if action == "fold":
             self.live.remove(i)
         elif aggressive:
+            self.aggressor = i
             self.pay(i, target - self.paid[i])
             self.increment = max(self.increment, target - opts["high"])
             self.pending = [j for j in clockwise(i)[:-1] if j in self.live and self.stacks[j]]
@@ -187,10 +181,18 @@ class Hand:
         pending_chips = sum(
             min(self.stacks[j], max(0, target - self.paid[j])) for j in self.pending[1:]
         )
+        opts["facing_raise"] = self.aggressor is not None
+        style = self.personalities.get(SEATS[i], "balanced")
+        context = {}
+        if self.profiles and i != self.hero:
+            own = self.profiles[SEATS[i]]
+            hero = self.profiles[SEATS[self.hero]]
+            if self.hero not in self.live or not self.stacks[self.hero] and self.aggressor != self.hero:
+                hero = dict(hero, hands=0, faced=0)
+            context["adjustment"] = adjustments(style, own, hero, self.aggressor == self.hero)
         return bot_move(cards=self.holes[i], board=self.board, opponents=len(self.live) - 1,
                         pot=self.pot, options=opts, rng=self.bot_rng, big=self.big,
-                        personality=self.personalities.get(SEATS[i], "balanced"),
-                        pending_chips=pending_chips)
+                        personality=style, pending_chips=pending_chips, **context)
 
     def advance(self):
         """One visible bot action or one street. Never act for the human."""
@@ -201,6 +203,10 @@ class Hand:
             return
         self.deck.pop()  # burn
         new_cards = [self.deck.pop() for _ in range(1 if self.board else 3)]
+        self.deal_street(new_cards)
+
+    def deal_street(self, new_cards):
+        """Expose one street, shared by the live dealer and the scenario runner."""
         self.board.extend(new_cards)
         self.events.append(dict(action=STREETS[len(self.board)], cards=new_cards))
         self.paid = [0] * 6

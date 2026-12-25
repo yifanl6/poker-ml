@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from src import library
 from src.bots import Personality, TableMode, lineup
 from src.play import Hand
+from src.profiles import new_profiles, observe, snapshots
 from src.replay import SEATS
 from src.table import Seat
 
@@ -57,6 +58,7 @@ class Game:
         self.review_id = uuid4()
         self.status = "active"
         self.hands = []
+        self.profiles = new_profiles()
         self.revision = 0
         hero = SEATS.index(setup.seat) if setup.seat else randbelow(6)
         self.buyins = list(setup.bot_stacks or [setup.chips] * 5)
@@ -83,7 +85,9 @@ class Game:
     def record_deal(self):
         # Frame zero contains both forced blinds. No private deck or bot state is stored.
         frame = self.hand.view()
-        self.hands.append(dict(events=frame.pop("events"), frames=[frame]))
+        self.hand.profiles = snapshots(self.profiles)
+        self.hands.append(dict(events=frame.pop("events"), frames=[frame],
+                               profiles=self.hand.profiles))
 
     def record_action(self):
         # Store each public event once, independently of the bounded live log.
@@ -105,6 +109,7 @@ class Game:
     def view(self):
         data = dict(id=self.id, number=self.number, revision=self.revision,
                     status=self.status, names=self.names, state=self.hand.view(),
+                    profiles=self.hand.profiles,
                     **self.public_lineup())
         if self.status == "ended":
             data["review"] = self.review()
@@ -131,6 +136,7 @@ class Game:
         elif move.action == "next":
             if not hand.result:
                 raise ValueError("Finish this hand first.")
+            observe(self.profiles, self.hands[-1])
             stacks = [stack or buyin for stack, buyin in zip(hand.stacks, self.buyins)]
             self.hand = Hand(stacks, hand.small, hand.big, hand.hero,
                              button=(hand.button + 1) % 6, personalities=self.personalities)
