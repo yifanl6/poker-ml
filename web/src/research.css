@@ -1,12 +1,5 @@
 main.research {
-  max-width: 1260px;
   padding-bottom: 68px;
-}
-.research > .heading {
-  justify-content: space-between;
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 20px;
-  margin-bottom: 26px;
 }
 .researchReader {
   display: grid;
@@ -463,13 +456,6 @@ main.research {
   }
 }
 @media (max-width: 680px) {
-  .research > .heading {
-    margin-bottom: 15px;
-    padding-bottom: 13px;
-  }
-  .research > .heading h1 {
-    font-size: 20px;
-  }
   .lesson {
     padding-block: 26px;
     gap: 14px;

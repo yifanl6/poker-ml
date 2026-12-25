@@ -1,0 +1,258 @@
+html {
+  scrollbar-gutter: stable;
+}
+main {
+  min-height: calc(100svh - 55px);
+}
+header {
+  background: #0a1018;
+  border-bottom: 1px solid var(--line);
+}
+.topbar,
+.pageBar {
+  width: min(90%, 1390px);
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+}
+.topbar {
+  height: 54px;
+}
+.wordmark {
+  gap: 7px;
+  font-size: 18px;
+  letter-spacing: -0.55px;
+  font-weight: 760;
+  margin-right: 32px;
+}
+.wordmark b,
+.wordmark svg {
+  color: var(--mint);
+  font-weight: 760;
+}
+.wordmark svg {
+  width: 31px;
+  height: 31px;
+  background: #122d29;
+  border: 1px solid #245e50;
+  border-radius: 3px;
+  padding: 7px;
+}
+.topbar nav {
+  height: 100%;
+  display: flex;
+  gap: clamp(16px, 2.6vw, 42px);
+}
+.topbar nav button {
+  position: relative;
+  white-space: nowrap;
+  font-size: 13px;
+  gap: 6px;
+  color: var(--soft);
+}
+.topbar nav button[aria-current] {
+  color: var(--mint);
+}
+.topbar nav button[aria-current]::after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  left: -10px;
+  right: -10px;
+  height: 2px;
+  background: var(--mint);
+}
+.topbar nav button svg,
+.pageBar button svg {
+  width: 14px;
+  height: 14px;
+}
+.topbar .help {
+  background: #1a2029;
+  border: 1px solid var(--line);
+  color: var(--soft);
+  border-radius: 6px;
+  padding: 6px;
+}
+.topbar .help svg {
+  width: 15px;
+  height: 15px;
+}
+.pageHeader {
+  background: #141922;
+  border-bottom: 1px solid var(--line);
+}
+.pageBar {
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  min-height: 58px;
+  padding: 10px 0;
+}
+.pageBar h1 {
+  max-width: 100%;
+}
+.handTitle {
+  display: flex;
+  max-width: 100%;
+  font-weight: inherit;
+  letter-spacing: inherit;
+}
+.handTitle span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pageDetails,
+.tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.pageDetails {
+  color: var(--soft);
+  font: 500 11.5px var(--mono);
+  gap: 4px 14px;
+}
+.replaySource {
+  color: var(--mint);
+  font:
+    600 12px "DM Sans Variable",
+    sans-serif;
+}
+.tools {
+  margin-left: auto;
+  gap: 7px;
+}
+.tools button {
+  height: 34px;
+  border-radius: 3px;
+  font-size: 12px;
+  padding: 0 12px;
+  gap: 6px;
+}
+.tools button.secondary {
+  background: #242b36;
+  border-color: var(--line);
+}
+.pageContent {
+  width: min(87%, 1340px);
+  margin-inline: auto;
+  padding: 16px 0;
+}
+.practiceGrid,
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(326px, 28vw, 412px);
+  gap: clamp(16px, 1.65vw, 28px);
+}
+.practiceGrid {
+  min-height: calc(100svh - 114px);
+}
+.workspace {
+  align-items: start;
+}
+@media (max-width: 1130px) {
+  .topbar,
+  .pageBar {
+    width: 95%;
+  }
+  .topbar nav {
+    gap: 20px;
+  }
+  .wordmark {
+    margin-right: 22px;
+  }
+  .pageContent {
+    width: 94%;
+  }
+  .workspace,
+  .practiceGrid {
+    grid-template-columns: minmax(0, 1fr) 314px;
+  }
+}
+@media (max-width: 1000px) {
+  .topbar nav {
+    gap: 14px;
+  }
+  .wordmark {
+    margin-right: 18px;
+  }
+  .topbar nav button {
+    gap: 4px;
+  }
+}
+@media (max-width: 920px) {
+  .workspace,
+  .practiceGrid {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .pageBar {
+    gap: 8px;
+  }
+  .pageBar h1 {
+    font-size: 18px;
+  }
+  .tools button {
+    padding: 0 9px;
+  }
+  .topbar nav button {
+    font-size: 12px;
+  }
+}
+@media (max-width: 830px) {
+  .topbar nav button svg {
+    display: none;
+  }
+}
+@media (max-width: 680px) {
+  .topbar {
+    height: auto;
+    flex-wrap: wrap;
+    padding-top: 9px;
+  }
+  .topbar nav {
+    order: 5;
+    width: 100%;
+    height: 45px;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .topbar nav button {
+    font-size: clamp(10px, 3.05vw, 13px);
+  }
+  .topbar nav button[aria-current]::after {
+    left: 0;
+    right: 0;
+  }
+  .tools:has(button:nth-child(3)) {
+    width: 100%;
+  }
+  .tools button {
+    padding: 0 8px;
+    height: 32px;
+    font-size: 11.5px;
+    gap: 4px;
+  }
+  .pageContent {
+    padding-top: 9px;
+  }
+  .pageDetails {
+    font-size: 10px;
+  }
+}
+@media (max-width: 510px) {
+  .tools {
+    margin-left: 0;
+  }
+  .tools button {
+    padding: 0 6px;
+  }
+  .tools button svg {
+    display: none;
+  }
+}
+@media (max-height: 810px) and (min-width: 921px) {
+  .pageContent {
+    padding: 10px 0;
+  }
+}

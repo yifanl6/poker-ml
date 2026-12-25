@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react"
+import { PageHeader } from "./PageHeader"
 import {
   Gamepad2,
   FlaskConical,
@@ -20,14 +21,13 @@ import {
   replayOrigin,
   replayState,
   request,
-  pretty,
   seats,
   positions,
   nameOf,
   describe,
 } from "./hands"
 import { Moves, Playback } from "./Controls"
-import { Card, PokerTable, CardPicker } from "./Table"
+import { Card, PokerTable, StreetBar, CardPicker } from "./Table"
 import { Analysis } from "./Analysis"
 import { Modal } from "./Modal"
 import { Glossary, GlossaryContext, Term } from "./Glossary"
@@ -115,56 +115,61 @@ function LibraryView({ saved, load, remove, unavailable }) {
     )
   return (
     <main>
-      <div className="heading">
-        <h1>Saved hands</h1>
+      <PageHeader title="Saved hands" />
+      <div className="pageContent">
+        {error && !unavailable && (
+          <p role="alert" className="error">
+            {error}
+          </p>
+        )}
+        {reviews.map((r) => (
+          <div className="savedRow panel" key={r.id}>
+            <button onClick={() => openReview(r.id)}>
+              <Gamepad2 />
+              <div>
+                <h3>{r.player} · Practice review</h3>
+                <small>
+                  {r.count} {r.count === 1 ? "hand" : "hands"} ·{" "}
+                  {new Date(r.created_at).toLocaleString()}
+                </small>
+              </div>
+            </button>
+            <button
+              className="icon"
+              aria-label={"Delete review " + r.player}
+              onClick={() => setId(r.id)}
+            >
+              <Trash2 />
+            </button>
+          </div>
+        ))}
+        {unavailable ? (
+          <p className="error">{unavailable}</p>
+        ) : !saved.length && !reviews.length ? (
+          <p>Save a hand from Replay or a session review from Play to see it here.</p>
+        ) : null}
+        {saved.map((s) => (
+          <div className="savedRow panel" key={s.id}>
+            <button onClick={() => load(s)}>
+              <div className="inline">
+                {s.hand.cards.match(/../g).map((c) => (
+                  <Card key={c} code={c} small />
+                ))}
+              </div>
+              <div>
+                <h3>{s.title}</h3>
+                <small>
+                  Action {s.cursor} of {s.hand.actions.length} ·{" "}
+                  {new Date(s.created_at).toLocaleDateString()}
+                </small>
+              </div>
+            </button>
+            <button className="icon" aria-label={"Delete " + s.title} onClick={() => setId(s.id)}>
+              <Trash2 />
+            </button>
+          </div>
+        ))}
       </div>
-      {error && !unavailable && (
-        <p role="alert" className="error">
-          {error}
-        </p>
-      )}
-      {reviews.map((r) => (
-        <div className="savedRow panel" key={r.id}>
-          <button onClick={() => openReview(r.id)}>
-            <Gamepad2 />
-            <div>
-              <h3>{r.player} · Practice review</h3>
-              <small>
-                {r.count} {r.count === 1 ? "hand" : "hands"} · {new Date(r.created_at).toLocaleString()}
-              </small>
-            </div>
-          </button>
-          <button className="icon" aria-label={"Delete review " + r.player} onClick={() => setId(r.id)}>
-            <Trash2 />
-          </button>
-        </div>
-      ))}
-      {unavailable ? (
-        <p className="error">{unavailable}</p>
-      ) : !saved.length && !reviews.length ? (
-        <p>Save a hand from Replay or a session review from Play to see it here.</p>
-      ) : null}
-      {saved.map((s) => (
-        <div className="savedRow panel" key={s.id}>
-          <button onClick={() => load(s)}>
-            <div className="inline">
-              {s.hand.cards.match(/../g).map((c) => (
-                <Card key={c} code={c} small />
-              ))}
-            </div>
-            <div>
-              <h3>{s.title}</h3>
-              <small>
-                Action {s.cursor} of {s.hand.actions.length} ·{" "}
-                {new Date(s.created_at).toLocaleDateString()}
-              </small>
-            </div>
-          </button>
-          <button className="icon" aria-label={"Delete " + s.title} onClick={() => setId(s.id)}>
-            <Trash2 />
-          </button>
-        </div>
-      ))}
       {id && (
         <Modal
           title={deletingReview ? "Delete this review?" : "Delete this saved hand?"}
@@ -369,7 +374,7 @@ function App() {
   const origin = replayOrigin(game)
   return (
     <GlossaryContext.Provider value={{ define, reading }}>
-      <header className={page === "Play" || page === "Sandbox" ? "practiceNav" : undefined}>
+      <header>
         <div className="topbar">
           <button onClick={() => navigate("Replay")} className="wordmark">
             <svg width="37" height="37" viewBox="0 0 40 40" aria-hidden="true">
@@ -429,89 +434,90 @@ function App() {
         <LibraryView saved={saved} load={load} remove={remove} unavailable={libraryError} />
       ) : (
         <main>
-          <div className="heading replayHeading">
-            <div className="replayIdentity">
-              {origin && <div className="replaySource">{origin} · 2019 Pluribus study</div>}
+          <PageHeader
+            title={
               <button
                 className="handTitle"
                 onClick={() => open("examples")}
                 aria-haspopup="dialog"
                 title="Choose a replay"
               >
-                <h1>{game.title}</h1>
+                <span>{game.title}</span>
                 <ChevronDown />
               </button>
-            </div>
-            <span className="meta">
-              NL Hold’em <i /> 6-max <i /> 50 / 100
-            </span>
-            <div className="tools">
-              {original && (
-                <button
-                  className="secondary"
-                  aria-label="Original"
-                  title="Restore recording"
-                  onClick={() => load(original)}
-                >
-                  <Undo2 />
-                  <span>Original</span>
+            }
+            details={
+              <>
+                {origin && <span className="replaySource">{origin} · 2019 Pluribus study</span>}
+                <span>
+                  <Term name="NL">NL Hold’em</Term> · 6-max · 50 / 100
+                </span>
+              </>
+            }
+          >
+            {original && (
+              <button
+                className="secondary"
+                aria-label="Original"
+                title="Restore recording"
+                onClick={() => load(original)}
+              >
+                <Undo2 />
+                <span>Original</span>
+              </button>
+            )}
+            <button className="secondary" aria-label="Save hand" onClick={() => open("save")}>
+              <Bookmark />
+              <span>Save hand</span>
+            </button>
+            <button className="primary" onClick={() => open("new")}>
+              <Plus />
+              New hand
+            </button>
+          </PageHeader>
+          <div className="pageContent">
+            {error && (
+              <div className="error">
+                {error}
+                <button onClick={() => setRetry(retry + 1)}>
+                  <RefreshCw />
+                  Retry
                 </button>
-              )}
-              <button className="secondary" aria-label="Save hand" onClick={() => open("save")}>
-                <Bookmark />
-                <span>Save hand</span>
-              </button>
-              <button className="primary" onClick={() => open("new")}>
-                <Plus />
-                New hand
-              </button>
-            </div>
-          </div>
-          {error && (
-            <div className="error">
-              {error}
-              <button onClick={() => setRetry(retry + 1)}>
-                <RefreshCw />
-                Retry
-              </button>
-            </div>
-          )}
-          {result ? (
-            <div className="workspace">
-              <div className="left">
-                <div className="playingArea">
-                  <div className="tableTop">
-                    <span className="pill">
-                      <Term name={pretty(state.street)} />
-                    </span>
-                    <span>{state.players.filter((p) => !p.folded).length} active</span>
-                    <span className="recent">
-                      {last
-                        ? last.seat === "d"
-                          ? last.text
-                          : nameOf(game, last.seat) + " · " + last.text
-                        : "Blinds posted"}
-                    </span>
-                  </div>
-                  <PokerTable state={state} game={game} />
-                  <div inert={busy || !!error || playing}>
-                    <Moves
-                      key={game.cursor + "-" + game.title}
-                      game={game}
-                      state={state}
-                      append={append}
-                      deal={() => open("deal")}
-                      reset={() => jump(0)}
-                    />
-                  </div>
-                </div>
-                <Playback {...{ game, jump, playing, setPlaying, speed, setSpeed }} />
               </div>
-              <Analysis {...{ game, jump, reply, setReply, busy }} result={{ ...result, state }} />
-            </div>
-          ) : !error ? (
-            <p role="status">Loading the poker table…</p>
-          ) : null}
+            )}
+            {result ? (
+              <div className="workspace">
+                <div className="left">
+                  <div className="liveSpace">
+                    <StreetBar state={state}>
+                      <span className="latest">
+                        {last
+                          ? last.seat === "d"
+                            ? last.text
+                            : nameOf(game, last.seat) + " · " + last.text
+                          : "Blinds posted"}
+                      </span>
+                    </StreetBar>
+                    <PokerTable state={state} game={game} />
+                    <div inert={busy || !!error || playing}>
+                      <Moves
+                        key={game.cursor + "-" + game.title}
+                        game={game}
+                        state={state}
+                        append={append}
+                        deal={() => open("deal")}
+                        reset={() => jump(0)}
+                      />
+                    </div>
+                  </div>
+                  <Playback {...{ game, jump, playing, setPlaying, speed, setSpeed }} />
+                </div>
+                <Analysis {...{ game, jump, reply, setReply, busy }} result={{ ...result, state }} />
+              </div>
+            ) : !error ? (
+              <p role="status">Loading the poker table…</p>
+            ) : null}
+          </div>
         </main>
       )}
       {reading && <Glossary initial={definition} close={close} />}

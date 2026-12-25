@@ -1,7 +1,7 @@
 import React from "react"
 import { Term } from "./Glossary"
 import { personalities } from "./opponents"
-import { fmt, seats, suits, nameOf } from "./hands"
+import { fmt, seats, suits, nameOf, pretty } from "./hands"
 
 export function Card({ code, small = false }) {
   if (!code) return <div className="card empty" />
@@ -208,6 +208,17 @@ function Seat({ player: p, state: s, game, spot, choose }) {
     </div>
   )
 }
+export function StreetBar({ state, children }) {
+  return (
+    <div className="streetBar">
+      <span>
+        <Term name={pretty(state.street)} /> · {state.players.filter((p) => !p.folded).length} active
+      </span>
+      {children}
+    </div>
+  )
+}
+
 export function TableStage({ label, pot, paid, board, children }) {
   return (
     <div className="stage" aria-label={label}>

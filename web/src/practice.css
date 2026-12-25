@@ -1,132 +1,30 @@
-/* Practice has its own compact shell. Keep the replay and review styles independent. */
-.practiceNav,
-main.practice {
-  --mint: #4cdea9;
-  --soft: #bdc9c7;
-  --lilac: #c2c0ff;
-  --line: #34403f;
-  --slate: #191e27;
-  color: #e1e4f1;
-}
-.practiceNav {
-  background: #0a1018;
-  border-color: var(--line);
-}
-.practiceNav .topbar,
-.practiceHead > div {
-  max-width: 1390px;
-  width: 90%;
-  margin: auto;
-}
-.practiceNav .wordmark {
-  font-size: 18px;
-  letter-spacing: -0.55px;
-  margin-right: 32px;
-}
-.practiceNav .wordmark svg {
-  width: 31px;
-  height: 31px;
-  background: #122d29;
-  border: 1px solid #245e50;
-  border-radius: 3px;
-  padding: 7px;
-}
-.practiceNav nav button {
-  font-size: 13px;
-  gap: 6px;
-  color: var(--soft);
-}
-.practiceNav nav button[aria-current],
-.practiceNav nav button:hover {
-  color: var(--mint);
-}
-.practiceNav nav button svg,
-.practiceHead button svg,
 .logSwitch svg,
 .practice .playSetup button svg {
   width: 14px;
   height: 14px;
 }
-.practiceNav nav button[aria-current]:after {
-  height: 2px;
-  left: -10px;
-  right: -10px;
-}
-.practiceNav .help {
-  background: #1a2029;
-  border: 1px solid var(--line);
-  color: var(--soft);
-  border-radius: 6px;
-  padding: 6px;
-}
-.practiceNav .help svg {
-  width: 15px;
-  height: 15px;
-}
 .practice .spark {
   box-shadow: none;
 }
-main.practice {
-  width: 100%;
-  max-width: none;
-  background: #0e131d;
-  min-height: calc(100svh - 55px);
-  padding: 0;
-}
-.practiceHead {
-  background: #141922;
-  border-bottom: 1px solid var(--line);
-}
-.practiceHead > div {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 58px;
-  padding: 10px 0;
-  flex-wrap: wrap;
-}
-.practiceHead h1 {
-  font-size: 21px;
-  letter-spacing: -0.55px;
-}
-.practiceHead .tools {
-  gap: 7px;
-}
-.practiceHead .tools button,
 .practice .playSetup button.secondary {
   height: 34px;
   border-radius: 3px;
   font-size: 12px;
   padding: 0 12px;
   gap: 6px;
-}
-.practiceHead button.secondary,
-.practice .playSetup button.secondary {
   background: #242b36;
   border-color: var(--line);
 }
-.gameType,
-.streetBar {
-  color: var(--soft);
-  font: 500 11.5px var(--mono);
-}
-.practiceGrid {
-  width: 87%;
-  max-width: 1340px;
-  margin: auto;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(326px, 28vw, 412px);
-  min-height: calc(100svh - 114px);
-  gap: clamp(16px, 1.65vw, 28px);
-  padding: 16px 0;
-}
 .liveSpace {
+  position: relative;
   display: grid;
   grid-template-rows: auto 1fr auto;
   container-type: inline-size;
   min-width: 0;
 }
 .streetBar {
+  color: var(--soft);
+  font: 500 11.5px var(--mono);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -469,26 +367,7 @@ main.practice {
   color: var(--soft);
   font-size: 12px;
 }
-@media (min-width: 681px) {
-  .practiceNav .topbar {
-    height: 54px;
-  }
-}
 @media (max-width: 1130px) {
-  .practiceGrid {
-    width: 94%;
-    grid-template-columns: minmax(0, 1fr) 314px;
-  }
-  .practiceNav .topbar,
-  .practiceHead > div {
-    width: 95%;
-  }
-  .practiceNav .wordmark {
-    margin-right: 22px;
-  }
-  .practiceNav nav {
-    gap: 20px;
-  }
   .practice .playSetup .deck .mini {
     font-size: 14px;
   }
@@ -509,23 +388,9 @@ main.practice {
   }
 }
 @media (max-width: 920px) {
-  .practiceGrid {
-    grid-template-columns: minmax(0, 1fr);
-    min-height: 0;
-    padding-bottom: 20px;
-  }
   .practiceGrid .playSetup {
     width: 100%;
     max-width: none;
-  }
-  .practiceHead > div {
-    gap: 8px;
-  }
-  .practiceHead h1 {
-    font-size: 18px;
-  }
-  .practiceHead .tools button {
-    padding: 0 9px;
   }
   .practice .playSetup .deck {
     gap: 7px 4px;
@@ -534,45 +399,8 @@ main.practice {
     height: 46px;
     font-size: 18px;
   }
-  .practiceNav nav {
-    gap: 13px;
-  }
-  .practiceNav .wordmark {
-    margin-right: 18px;
-  }
-  .practiceNav nav button {
-    font-size: 12px;
-    gap: 4px;
-  }
 }
 @media (max-width: 680px) {
-  .practiceNav nav {
-    gap: 8px;
-    justify-content: space-between;
-  }
-  .practiceNav nav button[aria-current]:after {
-    left: 0;
-    right: 0;
-  }
-  .practiceHead .tools {
-    justify-content: flex-end;
-  }
-  .practiceHead:has(.tools button:nth-child(3)) .tools {
-    width: 100%;
-    justify-content: flex-start;
-  }
-  .practiceHead .tools button {
-    padding: 0 8px;
-    height: 32px;
-    font-size: 11.5px;
-    gap: 4px;
-  }
-  .practiceGrid {
-    padding-top: 9px;
-  }
-  .gameType {
-    font-size: 10px;
-  }
   .practice .playSetup .deck .mini {
     height: 39px;
     font-size: 15px;
@@ -587,7 +415,7 @@ main.practice {
   .liveSpace .acting {
     width: 100%;
   }
-  .liveSpace .acting > div {
+  .liveSpace .acting:not([role="status"]) > div {
     display: flex;
     align-items: center;
     gap: 12px;
@@ -651,17 +479,6 @@ main.practice {
   }
   .practice .playSetup {
     gap: 11px;
-  }
-  .practiceGrid {
-    padding: 10px 0;
-  }
-}
-@media (max-width: 370px) {
-  .practiceNav nav button svg {
-    display: none;
-  }
-  .practiceHead .tools button svg {
-    display: none;
   }
 }
 

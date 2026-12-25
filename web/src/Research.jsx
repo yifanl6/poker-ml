@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react"
+import { PageHeader } from "./PageHeader"
 import { FlaskConical } from "lucide-react"
 import { ResearchGuide } from "./ResearchGuide"
 import { fmt, pct, request } from "./hands"
@@ -237,25 +238,26 @@ export function Research() {
   }, [])
   return (
     <main className="research">
-      <div className="heading">
-        <h1>{tab ? "Strategy simulation" : "Research notebook"}</h1>
+      <PageHeader title={tab ? "Strategy simulation" : "Research notebook"}>
         <button className="secondary" onClick={() => setTab(!tab)}>
           <FlaskConical />
           {tab ? "Research notebook" : "Strategy simulation"}
         </button>
+      </PageHeader>
+      <div className="pageContent">
+        {tab && <p>Development results · 57 recording families · Synthetic river decisions</p>}
+        {error ? (
+          <p role="alert">{error}</p>
+        ) : !data ? (
+          <p role="status">Loading results…</p>
+        ) : tab ? (
+          <Strategy data={data} />
+        ) : (
+          <ResearchGuide data={data}>
+            {(target) => <Validation key={target} target={target} data={data} />}
+          </ResearchGuide>
+        )}
       </div>
-      {tab && <p>Development results · 57 recording families · Synthetic river decisions</p>}
-      {error ? (
-        <p role="alert">{error}</p>
-      ) : !data ? (
-        <p role="status">Loading results…</p>
-      ) : tab ? (
-        <Strategy data={data} />
-      ) : (
-        <ResearchGuide data={data}>
-          {(target) => <Validation key={target} target={target} data={data} />}
-        </ResearchGuide>
-      )}
     </main>
   )
 }

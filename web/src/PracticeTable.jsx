@@ -1,4 +1,5 @@
 import React, { useState } from "react"
+import { PageHeader } from "./PageHeader"
 import { Term } from "./Glossary"
 import { Card } from "./Table"
 import { personalities, tableModes } from "./opponents"
@@ -7,17 +8,18 @@ import { fmt, pct, pretty, seats } from "./hands"
 
 export function PracticeHeader({ small, big, number, mode, children }) {
   return (
-    <div className="practiceHead">
-      <div>
-        <h1>{number ? "Live 6-max table" : "Set up your table"}</h1>
-        <div className="gameType">
+    <PageHeader
+      title={number ? "Live 6-max table" : "Set up your table"}
+      details={
+        <span>
           <Term name="NL">NL Hold’em</Term> · {fmt(+small)} / {fmt(+big)} ·{" "}
           <span>{number ? "Hand #" + number : "6-max"}</span>
           {mode && " · " + tableModes[mode][0]}
-        </div>
-        {children && <div className="tools">{children}</div>}
-      </div>
-    </div>
+        </span>
+      }
+    >
+      {children}
+    </PageHeader>
   )
 }
 

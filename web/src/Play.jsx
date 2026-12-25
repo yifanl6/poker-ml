@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react"
+import { PageHeader } from "./PageHeader"
 import { Moves } from "./Controls"
-import { CardPicker, PokerTable } from "./Table"
+import { CardPicker, PokerTable, StreetBar } from "./Table"
 import { History, Pause, Play, Plus, Square, Shuffle } from "lucide-react"
 import { PracticeHeader, Insights } from "./PracticeTable"
 import { personalities, tableModes } from "./opponents"
@@ -77,8 +78,8 @@ function Setup({ start, busy, cancel, initial, ended }) {
           </button>
         )}
       </PracticeHeader>
-      <div className="practiceGrid previewGrid">
-        <div className="liveSpace playingArea">
+      <div className="pageContent practiceGrid previewGrid">
+        <div className="liveSpace">
           <div className="streetBar">
             <span>Table preview</span> You and five bots
           </div>
@@ -274,12 +275,9 @@ function LiveTable({ game, step, busy, change, end }) {
           New table
         </button>
       </PracticeHeader>
-      <div className="practiceGrid">
-        <div className="liveSpace playingArea">
-          <div className="streetBar">
-            <span>
-              <Term name={pretty(s.street)} /> · {s.players.filter((p) => !p.folded).length} active
-            </span>
+      <div className="pageContent practiceGrid">
+        <div className="liveSpace">
+          <StreetBar state={s}>
             {turn && !!report?.pot_ratio && (
               <span>
                 <Term name="Pot odds">Pot odds {report.pot_ratio.toFixed(1)} : 1</Term>
@@ -300,7 +298,7 @@ function LiveTable({ game, step, busy, change, end }) {
                 <History />
               </button>
             )}
-          </div>
+          </StreetBar>
           <PokerTable game={game} state={s} />
           {paused ? (
             <div className="moveRow" role="status">
@@ -430,7 +428,10 @@ export function PlayPage() {
   if (resumeId)
     return (
       <main>
-        <p role="status">Resuming your table…</p>
+        <PageHeader title="Live 6-max table" />
+        <p className="pageContent" role="status">
+          Resuming your table…
+        </p>
       </main>
     )
   return (

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react"
+import { PageHeader } from "./PageHeader"
 import { Layers, Minus, Pin, Plus, RotateCcw, Undo2, X, Shuffle } from "lucide-react"
 import { Card, CardPicker, Chip, HoleCards, Portrait, TableStage } from "./Table"
 import { Modal } from "./Modal"
@@ -674,33 +675,32 @@ export function Sandbox({ replay }) {
   ))
   return (
     <main className="practice sandbox">
-      <div className="practiceHead">
-        <div>
-          <h1>Sandbox</h1>
-          <span className="gameType">
+      <PageHeader
+        title="Sandbox"
+        details={
+          <span>
             <Term name="NL">NL Hold’em</Term> · {opponents.length + 1} of 6 players
           </span>
-          <div className="tools">
-            <button
-              className="secondary"
-              disabled={opponents.every((hand) => !hand)}
-              onClick={() => setSpot({ ...spot, opponents: opponents.map(() => null) })}
-            >
-              <Shuffle />
-              Randomize all opponents
-            </button>
-            <button className="secondary" disabled={!copy} onClick={importReplay}>
-              <Layers />
-              Use replay
-            </button>
-            <button className="secondary" onClick={() => restore(example, initialWager)}>
-              <RotateCcw />
-              Reset example
-            </button>
-          </div>
-        </div>
-      </div>
-      <div className="practiceGrid previewGrid">
+        }
+      >
+        <button
+          className="secondary"
+          disabled={opponents.every((hand) => !hand)}
+          onClick={() => setSpot({ ...spot, opponents: opponents.map(() => null) })}
+        >
+          <Shuffle />
+          Randomize all opponents
+        </button>
+        <button className="secondary" disabled={!copy} onClick={importReplay}>
+          <Layers />
+          Use replay
+        </button>
+        <button className="secondary" onClick={() => restore(example, initialWager)}>
+          <RotateCcw />
+          Reset example
+        </button>
+      </PageHeader>
+      <div className="pageContent practiceGrid previewGrid">
         <section className="liveSpace" aria-label="Scenario">
           <div>
             <DealerSettings wager={wager} setWager={setWager} />

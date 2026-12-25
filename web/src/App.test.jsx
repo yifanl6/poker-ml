@@ -67,6 +67,34 @@ function checkBoard() {
   expect(table.querySelectorAll(".seat .badge")).toHaveLength(6)
 }
 
+live("uses the same navigation, title bar and content layout across all five pages", async () => {
+  render(<App />)
+  const header = screen.getByRole("banner")
+  const nav = within(header).getByRole("navigation")
+  const checkPage = (page, title) => {
+    expect(screen.getByRole("banner")).toBe(header)
+    expect(within(nav).getByRole("button", { current: "page" }).textContent).toBe(page)
+    const main = screen.getByRole("main")
+    const heading = within(main).getByRole("heading", { level: 1, name: title })
+    const bar = heading.closest(".pageHeader")
+    expect(bar.parentElement).toBe(main)
+    expect(bar.nextElementSibling.classList.contains("pageContent")).toBe(true)
+  }
+  for (const [page, title] of [
+    ["Play", "Set up your table"],
+    ["Sandbox", "Sandbox"],
+    ["Replay", "Chasing Hearts on the Button"],
+    ["Saved hands", "Saved hands"],
+    ["Research", "Research notebook"],
+  ]) {
+    click(page)
+    checkPage(page, title)
+  }
+  await screen.findByText("Model comparison")
+  click("Strategy simulation")
+  checkPage("Research", "Strategy simulation")
+})
+
 live("shows the Pluribus study and opens the named blind battle", async () => {
   render(<App />)
   click("Chasing Hearts on the Button")

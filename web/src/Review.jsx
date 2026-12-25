@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from "react"
+import { PageHeader } from "./PageHeader"
 import { GlossaryContext, Term } from "./Glossary"
 import { personalities, tableModes } from "./opponents"
 import { DecisionSimulation } from "./DecisionSimulation"
 import { Timeline } from "./Controls"
-import { Card, PokerTable } from "./Table"
+import { Card, PokerTable, StreetBar } from "./Table"
 import { seats, pretty, request, fmt, suits } from "./hands"
 
 export function Blinds({ game }) {
@@ -169,98 +170,96 @@ export function Review({ review, gameId, reviewId, exit }) {
   }, [playing, cursor, length, speed, reading])
   return (
     <>
-      <div className="heading reviewTitle">
-        <h1>Session review</h1>
-        <div className="tools">
-          {gameId && <SaveReview gameId={gameId} />}
-          <button className="secondary" onClick={exit}>
-            {gameId ? "New table" : "Back to saved hands"}
-          </button>
+      <PageHeader title="Session review">
+        {gameId && <SaveReview gameId={gameId} />}
+        <button className="secondary" onClick={exit}>
+          {gameId ? "New table" : "Back to saved hands"}
+        </button>
+      </PageHeader>
+      <div className="pageContent">
+        <div className="reviewSummary panel">
+          <label>
+            Review hand
+            <select
+              value={index}
+              onChange={(e) => {
+                setIndex(+e.target.value)
+                jump(0)
+              }}
+            >
+              {summaries.map((h, i) => (
+                <option key={i} value={i}>
+                  #{i + 1} · {h.position} ·{" "}
+                  {h.delta === null ? "Unfinished" : signed(h.delta) + " chips"}
+                </option>
+              ))}
+            </select>
+          </label>
+          <span>
+            {completed.length} of {hands.length} completed
+          </span>
+          <strong>
+            Net {signed(net)} chips · {signed(+(net / state.big).toFixed(2))} BB
+          </strong>
+          {completed.length < hands.length && (
+            <small>Unfinished hands are excluded from net chips.</small>
+          )}
         </div>
-      </div>
-      <div className="reviewSummary panel">
-        <label>
-          Review hand
-          <select
-            value={index}
-            onChange={(e) => {
-              setIndex(+e.target.value)
-              jump(0)
-            }}
-          >
-            {summaries.map((h, i) => (
-              <option key={i} value={i}>
-                #{i + 1} · {h.position} · {h.delta === null ? "Unfinished" : signed(h.delta) + " chips"}
-              </option>
-            ))}
-          </select>
-        </label>
-        <span>
-          {completed.length} of {hands.length} completed
-        </span>
-        <strong>
-          Net {signed(net)} chips · {signed(+(net / state.big).toFixed(2))} BB
-        </strong>
-        {completed.length < hands.length && <small>Unfinished hands are excluded from net chips.</small>}
-      </div>
-      {review.table_mode && (
-        <div className="reviewLineup">
-          <strong>{tableModes[review.table_mode][0]} table</strong>
-          {Object.entries(review.bot_personalities ?? {}).map(([seat, style]) => (
-            <span key={seat}>
-              {names[seat]} · {personalities[style][0]}
-            </span>
-          ))}
-        </div>
-      )}
-      <Blinds game={game} />
-      <div className="workspace">
-        <div className="left">
-          <div className="playingArea panel">
-            <div className="tableTop">
-              <span className="pill">
-                <Term name={pretty(state.street)} />
+        {review.table_mode && (
+          <div className="reviewLineup">
+            <strong>{tableModes[review.table_mode][0]} table</strong>
+            {Object.entries(review.bot_personalities ?? {}).map(([seat, style]) => (
+              <span key={seat}>
+                {names[seat]} · {personalities[style][0]}
               </span>
-            </div>
-            <PokerTable game={game} state={state} />
-            <div className="moveRow reviewControls">
-              <strong aria-live="polite">
-                {cursor === length
-                  ? delta === null
-                    ? "Hand stopped here"
-                    : "Your result · " + signed(delta) + " chips"
-                  : state.actor === state.hero
-                    ? "Your decision · " +
-                      (state.to_call ? fmt(state.to_call) + " to call" : "Check available")
-                    : state.actor
-                      ? names[state.actor] + " to act"
-                      : "Betting round complete"}
-              </strong>
-              <div className="inline">
-                <button className="secondary" disabled={prev === undefined} onClick={() => jump(prev)}>
-                  Previous decision
-                </button>
-                <button className="secondary" disabled={next === undefined} onClick={() => jump(next)}>
-                  Next decision
-                </button>
+            ))}
+          </div>
+        )}
+        <Blinds game={game} />
+        <div className="workspace">
+          <div className="left">
+            <div className="liveSpace">
+              <StreetBar state={state} />
+              <PokerTable game={game} state={state} />
+              <div className="moveRow reviewControls">
+                <strong aria-live="polite">
+                  {cursor === length
+                    ? delta === null
+                      ? "Hand stopped here"
+                      : "Your result · " + signed(delta) + " chips"
+                    : state.actor === state.hero
+                      ? "Your decision · " +
+                        (state.to_call ? fmt(state.to_call) + " to call" : "Check available")
+                      : state.actor
+                        ? names[state.actor] + " to act"
+                        : "Betting round complete"}
+                </strong>
+                <div className="inline">
+                  <button className="secondary" disabled={prev === undefined} onClick={() => jump(prev)}>
+                    Previous decision
+                  </button>
+                  <button className="secondary" disabled={next === undefined} onClick={() => jump(next)}>
+                    Next decision
+                  </button>
+                </div>
               </div>
             </div>
+            <Timeline {...{ cursor, length, markers, jump, playing, setPlaying, speed, setSpeed }} />
+            <p className="reviewHint">
+              Jump to your decision to simulate alternatives, or step forward to see your move.
+            </p>
           </div>
-          <Timeline {...{ cursor, length, markers, jump, playing, setPlaying, speed, setSpeed }} />
-          <p className="reviewHint">
-            Jump to your decision to simulate alternatives, or step forward to see your move.
-          </p>
-        </div>
-        <div className="reviewDetails">
-          {!playing && decisions.includes(cursor) && (
-            <DecisionSimulation
-              key={index + "-" + cursor}
-              endpoint={gameId ? "/v1/play/" + gameId : "/v1/reviews/" + reviewId}
-              handNumber={index + 1}
-              cursor={cursor}
-            />
-          )}
-          <HandLog game={game} jump={jump} />
+          <div className="reviewDetails">
+            {!playing && decisions.includes(cursor) && (
+              <DecisionSimulation
+                key={index + "-" + cursor}
+                endpoint={gameId ? "/v1/play/" + gameId : "/v1/reviews/" + reviewId}
+                handNumber={index + 1}
+                cursor={cursor}
+              />
+            )}
+            <HandLog game={game} jump={jump} />
+          </div>
         </div>
       </div>
     </>

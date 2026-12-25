@@ -339,36 +339,7 @@
   color: var(--mint);
   font-family: var(--mono);
 }
-@media (max-width: 1000px) and (min-width: 681px) {
-  .topbar nav,
-  .practiceNav .topbar nav {
-    gap: 14px;
-  }
-  .topbar .wordmark {
-    margin-right: 18px;
-  }
-  .topbar nav button {
-    gap: 4px;
-    font-size: 13px;
-  }
-}
-@media (min-width: 681px) and (max-width: 830px) {
-  .topbar nav button svg {
-    display: none;
-  }
-}
 @media (max-width: 680px) {
-  .topbar nav,
-  .practiceNav .topbar nav {
-    gap: 6px;
-    justify-content: space-between;
-  }
-  .topbar nav button,
-  .practiceNav .topbar nav button {
-    font-size: clamp(10px, 3.05vw, 13px);
-    white-space: nowrap;
-  }
-
   .sandbox .secondary {
     padding: 0 8px;
   }
@@ -504,17 +475,6 @@ html:has(.sandbox dialog[open]) {
   }
   .sandbox .labEdit button {
     width: 21px;
-  }
-}
-@media (max-width: 510px) {
-  .sandbox .practiceHead .tools {
-    flex-wrap: wrap;
-  }
-  .sandbox .practiceHead .tools svg {
-    display: none;
-  }
-  .sandbox .practiceHead .tools button {
-    padding: 0 6px;
   }
 }
 
