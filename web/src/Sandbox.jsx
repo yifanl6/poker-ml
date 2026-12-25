@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react"
-import { Layers, Pin, Plus, RotateCcw, Undo2, X, Shuffle } from "lucide-react"
+import { Layers, Minus, Pin, Plus, RotateCcw, Undo2, X, Shuffle } from "lucide-react"
 import { Card, CardPicker, Chip, HoleCards, Portrait, TableStage } from "./Table"
 import { Modal } from "./Modal"
 import { Term } from "./Glossary"
@@ -579,7 +579,11 @@ function SandboxSeat({ index, spot, hand, row, position, edit, randomize, remove
               </button>
             )}
             {remove && (
-              <button aria-label={"Remove opponent " + index} onClick={remove}>
+              <button
+                aria-label={"Remove opponent " + index}
+                title={"Remove opponent " + index}
+                onClick={remove}
+              >
                 <X />
               </button>
             )}
@@ -595,6 +599,7 @@ export function Sandbox({ replay }) {
   const [spot, setSpot] = useState(example)
   const [wager, setWager] = useState(initialWager)
   const [target, setTarget] = useState(null)
+  const [removing, setRemoving] = useState(false)
   const { hero, board, opponents } = spot
   const copy = fromReplay(replay)
   const error = wagerError(wager)
@@ -604,6 +609,8 @@ export function Sandbox({ replay }) {
     setWager(postBlinds({ ...wager, seats: [...wager.seats, newSeat()] }))
   }
   function removeOpponent(index) {
+    setRemoving(false)
+    if (opponents.length <= 1 || index < 1 || index > opponents.length) return
     const rows = wager.seats.filter((_, j) => j !== index)
     if (rows.every((row) => row.folded)) rows[0] = { ...rows[0], folded: false }
     setSpot({ ...spot, opponents: opponents.filter((_, j) => j !== index - 1) })
@@ -711,12 +718,24 @@ export function Sandbox({ replay }) {
                   Remove {street(board).toLowerCase()}
                 </button>
               )}
-              {opponents.length < 5 && (
-                <button className="latest" onClick={addOpponent}>
+              <div className="labSeatControls">
+                <button disabled={opponents.length === 5} onClick={addOpponent}>
                   <Plus />
                   Add opponent
                 </button>
-              )}
+                <button
+                  disabled={opponents.length === 1}
+                  title={
+                    opponents.length === 1
+                      ? "Keep at least one opponent"
+                      : "Choose an opponent to remove"
+                  }
+                  onClick={() => setRemoving(true)}
+                >
+                  <Minus />
+                  Remove opponent
+                </button>
+              </div>
             </div>
           </div>
           <TableStage label="Sandbox poker table" pot={current} board={boardControls}>
@@ -761,6 +780,34 @@ export function Sandbox({ replay }) {
           <SeatSettings {...{ wager, setWager, error }} />
         </aside>
       </div>
+      {removing && (
+        <Modal title="Remove opponent" close={() => setRemoving(false)}>
+          <p>
+            Choose a seat to remove its cards and bet from the scenario. To keep the bet in the pot, use
+            Fold instead.
+          </p>
+          {opponents.map((hand, i) => {
+            const index = i + 1
+            const row = wager.seats[index]
+            const position = positionAt(wager, index)
+            return (
+              <button className="example" key={index} onClick={() => removeOpponent(index)}>
+                <Minus />
+                <span>
+                  <strong>
+                    {player(index)}
+                    {position && " · " + position}
+                  </strong>
+                  <small>
+                    {label(hand)} · {validChips(row.bet) ? fmt(+row.bet) + " in" : "Invalid bet"}
+                    {row.folded && " · Folded"}
+                  </small>
+                </span>
+              </button>
+            )
+          })}
+        </Modal>
+      )}
       {target && (
         <Editor
           target={target}

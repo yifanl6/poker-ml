@@ -559,7 +559,8 @@ function App() {
         <Modal title="Explore a scenario" close={close}>
           <p>
             Play follows a game against bots. Sandbox lets you pick a starting hand and board, then
-            change one thing at a time. Use the Fold boxes to take players out of contention.
+            change one thing at a time. Remove opponent clears that player’s cards and bet. Use Fold to
+            take a player out of contention while keeping their bet in the pot.
           </p>
           <p>
             Select an opponent to choose cards, deal a random pair that stays face up, or keep the hand

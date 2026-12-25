@@ -2,6 +2,14 @@
   flex-wrap: wrap;
   padding-inline: 4px;
 }
+.labSeatControls {
+  display: flex;
+  gap: 12px;
+  margin-left: auto;
+}
+.labSeatControls button {
+  min-height: 32px;
+}
 .sandbox .streetBar button {
   font:
     600 12px "DM Sans Variable",

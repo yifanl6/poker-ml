@@ -41,6 +41,8 @@ Select a street to add or change cards, or remove the most recent street to step
 
 ### Set up the players
 
+Use **Add opponent** or **Remove opponent** above the table to play with two to six seats. Choose which opponent to remove, or use the × on their seat. Removing a player frees their cards and clears their bet. Folding keeps both in the scenario.
+
 Select **Dealer** above the table to mark every position clockwise. The button is labeled **D**. With two players, the dealer posts the small blind. With three or more, the two seats after the button post the small and big blinds. The remaining positions are CO, HJ and UTG as seats are added. Folding leaves the positions unchanged. Removing the dealer moves the button to the next player clockwise.
 
 **Small blind** and **Big blind** default to 50 and 100 chips. Selecting a dealer, changing the blinds or resizing the table sets both blind bets, capped at each player's stack. You can edit those bets afterward. These controls set the current round's contributions even if you have already added community cards. Leave the dealer unselected for manual setup. Clearing the dealer removes automatically posted bets and keeps manual edits.
