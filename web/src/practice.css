@@ -180,7 +180,7 @@
 .equityPair b {
   display: block;
   color: var(--lilac);
-  font: 600 clamp(24px, 2vw, 32px) var(--mono);
+  font: 600 clamp(24px, 2vw, 32px) var(--data);
   margin-bottom: 4px;
 }
 .equityPair > div + div {
@@ -215,7 +215,7 @@
 }
 .playValues b {
   margin-left: auto;
-  font: 500 11.5px var(--mono);
+  font: 600 12px var(--data);
   color: var(--soft);
 }
 .playValues button b {
@@ -249,7 +249,7 @@
 }
 .forecast span:last-child {
   text-align: right;
-  font: 500 11px var(--mono);
+  font: 550 12px var(--data);
 }
 .forecast div {
   background: #313642;

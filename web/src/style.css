@@ -1,5 +1,21 @@
+/* Use the same file for full data readouts and digits embedded in ordinary text. */
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: swap;
+  font-feature-settings: "tnum";
+}
+@font-face {
+  font-family: "Space Grotesk Digits";
+  src: url("@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: swap;
+  font-feature-settings: "tnum";
+  unicode-range: U+0025, U+0030-0039;
+}
 :root {
-  font-family: "DM Sans Variable", sans-serif;
+  font-family: "Space Grotesk Digits", "DM Sans Variable", sans-serif;
   color-scheme: dark;
   --bg: #0e131d;
   --panel: #191e27;
@@ -11,7 +27,8 @@
   --text: #e1e4f1;
   --muted: #9cacc1;
   --mint: #4cdea9;
-  --mono: "IBM Plex Mono", monospace;
+  --mono: "Space Grotesk Digits", "IBM Plex Mono", monospace;
+  --data: "Space Grotesk", "DM Sans Variable", sans-serif;
   color: var(--text);
   background: var(--bg);
   font-synthesis: none;
@@ -333,6 +350,7 @@ input[type="range"] {
   box-shadow: 0 2px 8px #092c2433;
 }
 .pot strong {
+  font-family: var(--data);
   font-size: 17px;
   color: white;
   font-weight: 750;
@@ -409,7 +427,7 @@ input[type="range"] {
   font-size: clamp(11.5px, 1.55cqw, 15px);
 }
 .identity > div {
-  font: 500 clamp(10px, 1.4cqw, 13px) var(--mono);
+  font: 550 clamp(10px, 1.4cqw, 13px) var(--data);
   color: #d9e1ed;
   display: flex;
   gap: 5px;
@@ -535,7 +553,7 @@ input[type="range"] {
   top: 40%;
 }
 .stake {
-  font: 500 clamp(10px, 1.33cqw, 13px) var(--mono);
+  font: 550 clamp(10px, 1.33cqw, 13px) var(--data);
   border-radius: 6px;
   background: #0a352fc9;
   border: 1px solid #79c5ae38;
@@ -835,7 +853,7 @@ input[type="range"] {
 }
 .valueRow b {
   margin-left: auto;
-  font: 500 13px var(--mono);
+  font: 600 13px var(--data);
   white-space: nowrap;
 }
 .valueRow small {
@@ -903,7 +921,7 @@ input[type="range"] {
 }
 .combos small {
   display: block;
-  font-family: "DM Sans Variable", sans-serif;
+  font-family: var(--data);
   font-size: 10.5px;
   margin-top: 2px;
 }
@@ -1127,7 +1145,7 @@ dialog::backdrop {
   text-align: right;
   padding: 14px 10px;
   border-radius: 4px;
-  font: 500 13px var(--mono);
+  font: 500 13px var(--data);
   gap: 5px;
 }
 .modelGrid > *:first-child {

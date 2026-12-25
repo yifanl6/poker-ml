@@ -252,7 +252,7 @@ main.research {
 .curveReadout,
 .studyTable td,
 .depthGrid button {
-  font: 500 13px var(--mono);
+  font: 500 13px var(--data);
 }
 .specList p,
 .studyFigure p {
@@ -371,7 +371,7 @@ main.research {
 }
 .learningCurve text {
   fill: #b6c6da;
-  font: 11px var(--mono);
+  font: 500 11px var(--data);
 }
 .learningCurve input {
   display: block;
@@ -539,7 +539,7 @@ main.research {
   gap: 6px;
 }
 .lossDemo b {
-  font: 500 16px var(--mono);
+  font: 550 16px var(--data);
   color: var(--mint);
 }
 @media (max-width: 890px) {

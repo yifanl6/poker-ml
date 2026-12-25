@@ -55,7 +55,7 @@
   display: flex;
   gap: 4px;
   align-items: center;
-  font: 500 clamp(10px, 1.26cqw, 12px) var(--mono);
+  font: 550 clamp(10px, 1.26cqw, 12px) var(--data);
   color: var(--text);
 }
 .sandbox .labBalance:last-child {
@@ -148,7 +148,7 @@
 .labWager input {
   min-width: 0;
   width: 100%;
-  font: 14px var(--mono);
+  font: 500 14px var(--data);
   height: 36px;
 }
 .labSizes {
@@ -166,17 +166,19 @@
   gap: 10px;
 }
 .labPrice strong {
-  font: 13px var(--mono);
+  font: 600 13px var(--data);
   color: var(--mint);
 }
 .labPrice b {
-  font: 13px var(--mono);
+  font: 550 13px var(--data);
 }
 .labSidebar {
+  /* Leave both scroll areas at their original heights as the gap grows. */
+  --panel-gap: 26px;
   display: grid;
   grid-template-rows: minmax(0, 1fr) clamp(240px, 36dvh, 348px);
-  gap: 14px;
-  height: max(590px, calc(100dvh - 146px));
+  gap: var(--panel-gap);
+  height: calc(max(576px, 100dvh - 160px) + var(--panel-gap));
   min-width: 0;
   align-self: start;
   position: sticky;
@@ -247,8 +249,8 @@
   gap: 6px 16px;
 }
 .labTotal strong {
-  font: clamp(33px, 3vw, 44px) var(--mono);
-  letter-spacing: -2px;
+  font: 600 clamp(33px, 3vw, 44px) var(--data);
+  letter-spacing: -0.035em;
   color: var(--mint);
 }
 .labTotal span {
@@ -291,7 +293,7 @@
 }
 .labBreakdown strong {
   display: block;
-  font: 21px var(--mono);
+  font: 550 21px var(--data);
   margin-top: 5px;
 }
 .labShares,
@@ -310,7 +312,7 @@
   margin-top: 14px;
 }
 .labShares strong {
-  font: 14px var(--mono);
+  font: 550 14px var(--data);
   text-align: right;
 }
 .labShares > div > div {
@@ -337,7 +339,7 @@
 .labPin strong {
   margin: 6px 0;
   color: var(--mint);
-  font-family: var(--mono);
+  font-family: var(--data);
 }
 @media (max-width: 680px) {
   .sandbox .secondary {
@@ -407,7 +409,7 @@
   width: 100%;
   min-width: 0;
   padding: 7px 5px;
-  font: 12px var(--mono);
+  font: 500 13px var(--data);
 }
 .labRow input[type="checkbox"] {
   accent-color: var(--mint);
@@ -501,7 +503,7 @@ html:has(.sandbox dialog[open]) {
   color: var(--text);
 }
 .labDealer input {
-  font-family: var(--mono);
+  font: 500 13px var(--data);
 }
 .labDealer input[aria-invalid="true"] {
   border-color: #df7978;
