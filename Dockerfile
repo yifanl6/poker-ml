@@ -13,14 +13,12 @@ RUN if [ "$(uname -m)" = "aarch64" ]; then apt-get update && apt-get install -y 
 COPY requirements-runtime.txt /tmp/
 RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
-RUN pip download --only-binary=:all: --no-deps --index-url https://download.pytorch.org/whl/cpu \
-        -d /tmp torch==2.16.0 && \
-    pip install /tmp/torch-*.whl -r /tmp/requirements-runtime.txt && pip check
+RUN pip install -r /tmp/requirements-runtime.txt && pip check
 
 FROM python:3.11-slim-bookworm AS runtime
 RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 && rm -rf /var/lib/apt/lists/*
 ENV PATH="/opt/venv/bin:$PATH" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
-    OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 HOME=/tmp RIVERLENS_LOG_REQUESTS=1
+    OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 MALLOC_ARENA_MAX=2 WEB_CONCURRENCY=1 HOME=/tmp RIVERLENS_LOG_REQUESTS=1
 WORKDIR /app
 COPY --from=dependencies /opt/venv /opt/venv
 COPY src/ src/
@@ -31,6 +29,9 @@ ENTRYPOINT ["python", "-m", "uvicorn", "--host", "0.0.0.0", "--port", "8000", "-
 CMD ["src.worker:app"]
 
 FROM runtime AS test
+USER root
+RUN pip install --no-cache-dir scipy==1.17.1
+USER 10001:10001
 COPY tests/ tests/
 ENTRYPOINT ["python", "-m", "unittest", "discover", "-s", "tests", "-v"]
 

@@ -16,7 +16,7 @@ Use a running Linux Docker engine with Compose v2 supporting `--wait`. The probe
 
 ### 1. Build an image and test it
 
-The Dockerfile builds the UI and Python environment separately. The runtime uses an unprivileged user, the [CPU PyTorch wheel](https://download.pytorch.org/whl/cpu/torch/) and the existing development artifacts. On Linux ARM64, pip builds [eval7 v0.1.11](https://github.com/julianandrews/pyeval7/tree/v0.1.11) from a pinned archive. The build context excludes raw data, notebooks, local databases, secrets and the virtual environment.
+The Dockerfile builds the UI and Python environment separately. The unprivileged runtime serves the six trained GRUs with NumPy. Training and reference checks still use PyTorch. On Linux ARM64, pip builds [eval7 v0.1.11](https://github.com/julianandrews/pyeval7/tree/v0.1.11) from a pinned archive. The build context excludes raw data, notebooks, local databases, secrets and the virtual environment.
 
 ```sh
 docker build --target test -t riverlens:test .
@@ -26,6 +26,14 @@ docker image ls riverlens
 ```
 
 The test image runs the API and worker tests in memory. A native database test skips when pgserver is absent. The next step exercises real PostgreSQL. The app image starts FastAPI by default. Overriding its command with `src.worker:app` starts only the private worker. Sharing an image keeps model versions identical.
+
+#### Small standalone service
+
+For a 256 MB service, build the final Dockerfile stage (`app`) and keep the default single process on HTTP port 8000. Check readiness at `/health`. Leave `SIMULATION_URL` unset for local simulation. Use an external PostgreSQL `DATABASE_URL` to persist saved reviews. Active tables live in memory and expire on restart. This single-user app has no login. Keep the service private or put it behind access controls. The API queues simultaneous local simulations to limit peak memory. Long games and many simultaneous users still consume additional memory.
+
+After building the image, run `bash ops/check_memory.sh riverlens:local`. It starts a temporary standalone service limited to 240 MiB with swap disabled, exercises both GRU tasks, replay analysis, live Play, two concurrent reviews and Sandbox, then removes the temporary container. On cgroup v2 it reports peak usage and checks for out-of-memory events.
+
+If you replace `artifacts/gru_v1.zip`, run `python -m src.compact_gru` in the research environment and commit the corresponding `artifacts/gru_v1.npz`. The server checks the original archive digest on startup. Run `python -m unittest discover -s tests -p test_compact_gru.py` to compare the export and event encoding against the frozen training code.
 
 ### 2. Connect the three services
 

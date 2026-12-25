@@ -8,14 +8,15 @@ from pathlib import Path
 from zipfile import ZipFile
 
 import numpy as np
-from scipy.special import logit
-import torch
-from torch.nn.utils.rnn import pad_sequence
 
-from src.networks import GRU
-from src.replay import SEATS, new_state, replay_hand
-from src.sequences import BET, TARGET, FEATURES, CHANNELS, CONT, prefix
+from src.replay import SEATS, STREETS, new_state, replay_hand
 from src.strength import card_strings, hand_strength
+
+# Keep the frozen research pipeline (including training libraries) out of the API.
+BET, TARGET = "target_bet", "target_ahead"
+KINDS = ("fold", "check", "call", "bet", "raise", "board")
+CONT = ("log_pot_bb", "log_paid_bb", "log_call_bb", "wager_fraction", "active_before")
+CHANNELS = (*KINDS, "hero", "opponent", "other", "dealer", *STREETS.values(), *CONT)
 
 BUNDLE = Path(__file__).resolve().parents[1] / "artifacts/gru_v1.zip"
 TABLE = dict(variant="NT", players=SEATS, antes=[0]*6, starting_stacks=[10_000]*6,
@@ -64,6 +65,23 @@ def _next_seat(frames):
     return pending[0]
 
 
+def public_events(frames, hero, opponent):
+    """Serving equivalent of the frozen src.sequences.prefix, tested against it."""
+    roles = {hero: "hero", opponent: "opponent", None: "dealer"}
+    events = []
+    for before, after in zip(frames, frames[1:]):
+        if after.kind not in KINDS:
+            continue
+        s, t = before.state, after.state
+        seat = None if after.kind == "board" else after.raw.split()[0]
+        active = (after.kind, roles.get(seat, "other"), t.street)
+        flags = [name in active for name in CHANNELS[:-len(CONT)]]
+        chips = [s.pot, t.pot - s.pot, s.to_call(seat) if seat else 0]
+        fraction = t.last_wager.pot_fraction if after.kind in ("bet", "raise") else 0
+        events.append([*flags, *np.log1p(np.asarray(chips) / 100), fraction, len(s.active)])
+    return np.asarray(events, dtype=np.float32)
+
+
 def observe(hero, cards, actions):
     """Build features from public actions ending immediately before the decision."""
     actions = list(actions)
@@ -92,10 +110,11 @@ def observe(hero, cards, actions):
     else:
         raise ValueError("Expected opponent's opening opportunity or hero facing an opening bet")
     result = hand_strength(cards, s.board)
-    z = float(logit(np.clip(result["p_ahead"], 1e-6, 1-1e-6)))
+    p = np.clip(result["p_ahead"], 1e-6, 1-1e-6)
+    z = float(np.log(p / (1 - p)))
     snapshot = dict(actor=hero, bettor=opponent, street=s.street, pot=s.pot,
                     logit_strength=z, p_tie=result["p_tie"], **extras)
-    return Observation(target, snapshot, prefix(frames, len(frames), hero, opponent))
+    return Observation(target, snapshot, public_events(frames, hero, opponent))
 
 
 def before_action(hand, action_no, hero):
@@ -140,13 +159,17 @@ def _events(events, spec):
     # Match the training scaler's two in-place float32 operations before padding.
     e[:, -len(CONT):] -= np.asarray(spec["event_mean"])
     e[:, -len(CONT):] /= np.asarray(spec["event_scale"])
-    return torch.from_numpy(e)
+    return e
 
 
 class Predictor:
     """Load once. Only the bundle and project code are required for inference."""
 
     def __init__(self, path=BUNDLE):
+        import torch
+        from src.networks import GRU
+        from src.sequences import FEATURES
+
         self.models = {}
         with ZipFile(path) as archive, torch.random.fork_rng(devices=[]):
             meta = json.loads(archive.read("manifest.json"))
@@ -171,14 +194,16 @@ class Predictor:
                 self.models[target] = models
         self.metadata = meta
 
-    @torch.inference_mode()
     def seed_probabilities(self, target, snapshots, events):
         """Score one target in a batch with the original event lengths."""
+        import torch
+        from torch.nn.utils.rnn import pad_sequence
+
         if not len(snapshots) or len(snapshots) != len(events):
             raise ValueError("Unequal or empty input batches")
         spec = self.metadata["tasks"][target]
         x = torch.from_numpy(np.stack([_snapshot(row, spec) for row in snapshots]))
-        seq = [_events(e, spec) for e in events]
+        seq = [torch.from_numpy(_events(e, spec)) for e in events]
         padded = pad_sequence(seq, batch_first=True)
         lengths = torch.tensor([len(e) for e in seq])
         result = torch.stack([m(x, padded, lengths).sigmoid() for m in self.models[target]], 1)

@@ -6,6 +6,7 @@ src/**
 !artifacts/
 artifacts/**
 !artifacts/gru_v1.zip
+!artifacts/gru_v1.npz
 !artifacts/ranges_v1.json.gz
 !artifacts/ranges_v2.json.gz
 !artifacts/ranges_play_v2.json.gz
@@ -26,5 +27,6 @@ tests/**
 !tests/test_library.py
 !tests/test_worker.py
 !tests/test_play.py
+!tests/test_adaptive_play.py
 !tests/test_simulation.py
 !tests/test_range_v2.py

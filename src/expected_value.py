@@ -13,9 +13,7 @@ from src.multiway import BB, public_round
 from src.ranges import RangeModel, CARD_PAIRS, context, ACTIONS, OUT as RANGES
 from src.replay import SEATS, Frame, apply_action, parse_action
 from src.response import ResponseModel
-from src.response_cv import fold_model as response_fold
 from src.sizing import SizingModel, candidates, GRID
-from src.sizing_cv import fold_model as size_fold
 from src.strength import DECK
 
 
@@ -29,6 +27,9 @@ class Models:
     def load(cls, fold=None):
         if fold is None:
             return cls(RangeModel.load(), ResponseModel.load(), SizingModel.load())
+        from src.response_cv import fold_model as response_fold
+        from src.sizing_cv import fold_model as size_fold
+
         m = cls(RangeModel.load(RANGES / f"fold_{fold}.json.gz"), response_fold(fold), size_fold(fold))
         if set(m.ranges.folds) != set(m.responses.folds) or set(m.sizing.folds) != set(
             m.responses.folds

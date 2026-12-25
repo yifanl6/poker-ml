@@ -2,13 +2,18 @@
 
 from collections import Counter
 import json
+from pathlib import Path
 
 import pandas as pd
 
-from src.evaluation_plan import NEURAL, PLAN, RAW
 from src.replay import SEATS, read_hand, replay_hand, settle, parse_cards
 from src.strength import hand_score
 
+# Serving uses the public betting engine independently of the evaluation toolchain.
+ROOT = Path(__file__).resolve().parents[1]
+NEURAL = ROOT / "data/processed/neural"
+PLAN = ROOT / "config/evaluation_v1.json"
+RAW = ROOT / "data/raw/pluribus"
 OUT = NEURAL.parent / "multiway"
 KEY = ["hand_id", "action_no"]
 MOVES = ("fold", "check", "call", "bet", "raise")

@@ -7,6 +7,7 @@ from pathlib import Path
 DIRECTORY = Path(__file__).resolve().parents[1] / "artifacts"
 FILES = (
     "gru_v1.zip",
+    "gru_v1.npz",
     "ranges_v1.json.gz",
     "ranges_v2.json.gz",
     "ranges_play_v2.json.gz",

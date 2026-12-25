@@ -8,8 +8,6 @@ from math import exp, log1p
 from pathlib import Path
 
 import numpy as np
-from sklearn.feature_extraction import DictVectorizer
-from sklearn.linear_model import LogisticRegression
 
 from src.multiway import BB, MOVES, public_response
 
@@ -97,6 +95,9 @@ def features(row):
 
 def fit_head(x, y, legal):
     """Fit a binary or multinomial model and export simple per-action coefficients."""
+    from sklearn.feature_extraction import DictVectorizer
+    from sklearn.linear_model import LogisticRegression
+
     encoder = DictVectorizer()
     design = encoder.fit_transform(x)
     model = LogisticRegression(C=C, solver="newton-cholesky", max_iter=100, tol=1e-7).fit(design, y)

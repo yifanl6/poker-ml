@@ -54,7 +54,7 @@ def blocked(cards):
     return (MASKS & sum(BITS[c] for c in cards)) != 0
 
 
-@lru_cache(maxsize=512)
+@lru_cache(maxsize=64)
 def buckets(board):
     """Candidate features at the time of the action. Never use later board cards."""
     if not board:

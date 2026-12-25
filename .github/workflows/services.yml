@@ -27,6 +27,7 @@ jobs:
         run: |
           python -m pip download --only-binary=:all: --no-deps --index-url https://download.pytorch.org/whl/cpu -d "$RUNNER_TEMP" torch==2.16.0
           python -m pip install "$RUNNER_TEMP"/torch-*.whl -r requirements-registry.txt
+          python -m unittest discover -s tests -p test_compact_gru.py -v
           python -m ops.registry
 
   compose:
@@ -52,9 +53,12 @@ jobs:
           docker compose --profile monitoring run --rm --entrypoint promtool prometheus check config /etc/prometheus/prometheus.yml
           docker build --target test -t riverlens:test .
           docker run --rm riverlens:test
-      - name: Exercise the API, worker and PostgreSQL
+      - name: Check standalone serving below 256 MB without swap
         run: |
           docker compose build api
+          bash ops/check_memory.sh
+      - name: Exercise the API, worker and PostgreSQL
+        run: |
           docker compose up -d --wait --wait-timeout 180
           python3 ops/probe.py smoke --port 8000
           python3 ops/probe.py load --port 8000 --seconds 10 --report benchmark.json

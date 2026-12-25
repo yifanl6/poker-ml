@@ -7,7 +7,6 @@ import logging
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
 import httpx
 import psycopg
@@ -108,9 +107,9 @@ async def health(request: Request):
 
 
 @app.post("/v1/sandbox")
-def sandbox(scenario: Scenario):
+async def sandbox(scenario: Scenario, request: Request):
     """Compare fixed hands and uniform random opponents without a betting history."""
-    return sandbox_equity(scenario)
+    return await simulation_api.local_simulation(request, sandbox_equity, scenario)
 
 
 @app.post("/v1/state")
@@ -131,7 +130,7 @@ async def analyze(prefix: AnalysisInput, request: Request) -> Analysis:
     worker = request.app.state.worker
     if worker is not None:
         return await remote_analysis(worker, prefix)
-    return await run_in_threadpool(request.app.state.service.analyze, prefix)
+    return await simulation_api.local_simulation(request, request.app.state.service.analyze, prefix)
 
 
 dist = Path(__file__).resolve().parents[1] / "web" / "dist"

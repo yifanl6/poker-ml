@@ -50,7 +50,7 @@ POLICIES = {
 }
 
 
-@lru_cache(maxsize=32768)
+@lru_cache(maxsize=4096)
 def card_grade(cards, board):
     """A playability heuristic. Only the actor's cards and already exposed board enter."""
     high, low = sorted((DECK[c].rank for c in cards), reverse=True)

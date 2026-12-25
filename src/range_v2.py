@@ -10,7 +10,6 @@ from math import log1p
 import eval7
 import numpy as np
 import pandas as pd
-from scipy.special import softmax
 
 from src.bots import STYLES
 from src.ranges import (
@@ -75,6 +74,11 @@ PAIR_MASK = np.array([RANK_MASK[a[0]] | RANK_MASK[b[0]] for a, b in PAIRS])
 STRAIGHTS = [(31 << i) for i in range(9)] + [1 | (15 << 9)]  # Include A2345.
 
 
+def softmax(logits, axis=None):
+    weights = np.exp(logits - np.max(logits, axis=axis, keepdims=True))
+    return weights / weights.sum(axis=axis, keepdims=True)
+
+
 def straight_draws():
     """Count distinct ranks that complete a straight on the next card."""
     masks = np.arange(1 << 13)
@@ -90,7 +94,7 @@ def straight_draws():
 OUT_RANKS = straight_draws()
 
 
-@lru_cache(maxsize=32)
+@lru_cache(maxsize=12)
 def card_features(board):
     """One row per class preflop or per holding postflop, on this board only."""
     if not board:

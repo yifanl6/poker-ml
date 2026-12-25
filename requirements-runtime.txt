@@ -1,13 +1,9 @@
-# CPU serving environment. The Docker build supplies the matching PyTorch CPU wheel.
-torch==2.16.0
+# CPU inference uses the exported NumPy GRU weights.
 numpy==2.4.6
-scipy==1.17.1
 pandas==3.1.2
-scikit-learn==1.9.1
 eval7==0.1.11 ; platform_machine != "aarch64"
 # The v0.1.11 release has no Linux ARM wheel or source distribution on PyPI.
 eval7 @ https://github.com/julianandrews/pyeval7/archive/f4008eb0d82cf23a1f50dc29a33ceaef0eee5835.tar.gz#sha256=803a8a9766737162c1c6ede7494fa9275aa7d1d3c187ca591035bff8453ae4fa ; platform_machine == "aarch64"
-tqdm==4.70.2
 fastapi==0.168.4
 anyio==4.16.0
 pydantic==2.14.4

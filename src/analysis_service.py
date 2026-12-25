@@ -8,7 +8,8 @@ import pandas as pd
 from pydantic import BaseModel, Field
 
 from src.expected_value import Decision, Models, Policy, choose
-from src.inference import Forecast, Predictor
+from src.compact_gru import CompactPredictor
+from src.inference import Forecast
 from src.ranges import CARD_PAIRS, CLASS_NAMES, CLASS_ID
 from src.strength import DECK
 from src.table import InvalidPrefix, Prefix, Seat, Table, TableView
@@ -120,14 +121,14 @@ def equity_summary(d: Decision, seed: int) -> Equity:
 class AnalysisService:
     def __init__(self, *, bundle=None):
         if bundle is None:
-            self.gru = Predictor()
+            self.gru = CompactPredictor()
             self.models = Models.load()
         else:
             from src.ranges import RangeModel
             from src.response import ResponseModel
             from src.sizing import SizingModel
 
-            self.gru = Predictor(bundle / "gru_v1.zip")
+            self.gru = CompactPredictor(bundle / "gru_v1.zip")
             self.models = Models(
                 RangeModel.load(bundle / "ranges_v1.json.gz"),
                 ResponseModel.load(bundle / "response_v1.json.gz"),

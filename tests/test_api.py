@@ -155,7 +155,7 @@ class APITests(IsolatedAsyncioTestCase):
 
     async def test_gru_and_public_probability(self):
         engine = app.state.service.gru
-        with patch("src.analysis_service.Predictor", side_effect=AssertionError("unexpected reload")):
+        with patch("src.analysis_service.CompactPredictor", side_effect=AssertionError("unexpected reload")):
             for line, target, p, actor in [
                 (RIVER, "target_bet", 0.37768793, "p1"),
                 (BET, "target_ahead", 0.19339519, "p4"),

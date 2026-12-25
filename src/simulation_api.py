@@ -1,14 +1,24 @@
 """Estimate live practice decisions and simulate ended or saved sessions."""
 
+from functools import partial
 from uuid import UUID
 
+from anyio import CapacityLimiter, to_thread
+
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.concurrency import run_in_threadpool
 
 from src import library
 from src.simulation import ReviewRequest, live_analysis, simulate_review
 
 router = APIRouter(prefix="/v1", tags=["Practice simulations"])
+
+
+async def local_simulation(request, fn, *args, **kwargs):
+    """Share a single simulation slot across routes. Keep health and table actions responsive."""
+    state = request.app.state
+    if not hasattr(state, "simulation_capacity"):
+        state.simulation_capacity = CapacityLimiter(1)
+    return await to_thread.run_sync(partial(fn, *args, **kwargs), limiter=state.simulation_capacity)
 
 
 def analyze_review(review, settings):
@@ -22,13 +32,17 @@ def analyze_review(review, settings):
 async def ended_game(game_id: str, settings: ReviewRequest, request: Request):
     """Compare alternatives to a recorded move after ending the practice game."""
     review = request.app.state.games.get(game_id).review()
-    return await run_in_threadpool(analyze_review, review, settings)
+    return await local_simulation(request, analyze_review, review, settings)
+
+
+def _saved_review(review_id, settings, request):
+    return analyze_review(library.open_review(review_id, request), settings)
 
 
 @router.post("/reviews/{review_id}/simulate")
-def saved_game(review_id: UUID, settings: ReviewRequest, request: Request):
+async def saved_game(review_id: UUID, settings: ReviewRequest, request: Request):
     """Analyze a saved decision without the original in-memory table."""
-    return analyze_review(library.open_review(review_id, request), settings)
+    return await local_simulation(request, _saved_review, review_id, settings, request)
 
 
 @router.get("/play/{game_id}/insights")
@@ -42,5 +56,5 @@ async def practice_insights(game_id: str, revision: int, request: Request):
     hand = dict(frames=list(record["frames"]), events=list(record["events"]),
                 profiles=record["profiles"])
     styles = game.public_lineup().get("bot_personalities", {})
-    report = await run_in_threadpool(live_analysis, hand, styles=styles)
+    report = await local_simulation(request, live_analysis, hand, styles=styles)
     return dict(revision=revision, **report)
