@@ -38,9 +38,9 @@ async def practice_insights(game_id: str, revision: int, request: Request):
     if game.revision != revision or game.status != "active" or game.hand.actor != game.hand.hero:
         raise HTTPException(409, "Insights require your current active turn.")
     # Stored frames and events are append-only. Never pass the private Hand to inference.
-    hand = {key: list(rows) for key, rows in game.hands[-1].items()}
+    record = game.hands[-1]
+    hand = dict(frames=list(record["frames"]), events=list(record["events"]),
+                profiles=record["profiles"])
     styles = game.public_lineup().get("bot_personalities", {})
-    report = await run_in_threadpool(
-        live_analysis, hand, game.hand.increment, game.hand.acted_at.copy(), styles
-    )
+    report = await run_in_threadpool(live_analysis, hand, styles=styles)
     return dict(revision=revision, **report)

@@ -1,4 +1,4 @@
-"""Evaluate a public Play decision under explicit call/fold and check-down assumptions."""
+"""Evaluate public decisions using adaptive play or a fixed call-rate comparison."""
 
 from itertools import combinations, product
 from math import comb, prod
@@ -10,8 +10,10 @@ import pandas as pd
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.equity import CARD_BITS, EVAL_CARDS, Draws, RangeSet, sample_deals
-from src.play import clockwise, pot_layers
-from src.range_v2 import Spot, practice_model
+from src.play import pot_layers
+from src.profiles import before_hand
+from src.range_v2 import practice_model
+from src.rollouts import continuations
 from src.ranges import CARD_PAIRS, CLASS_ID, CLASS_NAMES, HOLDINGS, MASKS
 from src.replay import SEATS
 from src.strength import DECK
@@ -34,6 +36,7 @@ class Settings(BaseModel):
 
 
 class ReviewRequest(Settings):
+    response_mode: Literal["adaptive", "fixed"] | None = None
     range_mode: Literal["uniform", "trained", "bots"] = "uniform"
     hand_number: int = Field(ge=1, description="One-based hand number in the session")
     cursor: int = Field(ge=0, description="Zero-based frame immediately before your move")
@@ -191,7 +194,8 @@ def _range_summary(state, custom, inferred, mode):
     return result
 
 
-def simulate_decision(frame, settings=None, *, played=None, inferred_ranges=None):
+def simulate_decision(frame, settings=None, *, played=None, inferred_ranges=None,
+                      continuation=None, live=False):
     """Analyze one public Hand.view() snapshot. No deck, future events or private bots."""
     settings = settings or Settings()
     if frame["actor"] != frame["hero"] or frame["result"]:
@@ -202,14 +206,14 @@ def simulate_decision(frame, settings=None, *, played=None, inferred_ranges=None
     rivals = {p["seat"] for p in players if not p["folded"] and p["seat"] != frame["hero"]}
     if settings.ranges.keys() - rivals:
         raise ValueError("Specify ranges only for live opponents.")
-    range_mode = settings.range_mode if isinstance(settings, ReviewRequest) else "uniform"
+    range_mode = settings.range_mode if isinstance(settings, ReviewRequest) else "bots" if live else "uniform"
     inferred = inferred_ranges or {}
     if inferred.keys() - rivals:
         raise ValueError("Unexpected opponent in inferred ranges.")
     ranges = {s: inferred.get(s, UNIFORM) for s in rivals}
     for seat, weights in settings.ranges.items():
         ranges[seat] = pd.DataFrame(list(weights.items()), columns=["holding", "probability"])
-    moves = _candidates(frame, settings, played)
+    moves = live_moves(frame) if live else _candidates(frame, settings, played)
     state = RangeSet.prepare(frame["hero_cards"], frame["board"], ranges)
     draws, mass, exact = _deals(state, settings)
     ahead, differences = _comparisons(state, draws)
@@ -226,26 +230,30 @@ def simulate_decision(frame, settings=None, *, played=None, inferred_ranges=None
         return 0.0 if exact else float(np.std(values, ddof=1) / np.sqrt(len(mass)))
 
     values, paired = [], []
-    for action, to in moves:
-        cost, gains = _payoffs(frame, hero, button, vs, action, to, settings.call_probability)
-        ev = mean(gains)
-        paired.append(gains)
-        values.append(
-            dict(
-                action=action,
-                to=to,
-                cost=cost,
-                ev_chips=ev,
-                ev_bb=ev / frame["big"],
-                mc_se_chips=se(gains),
-                played=(action, to) == played,
-            )
-        )
+    paths = 0
+    if continuation is not None:
+        # A potentially exact equity calculation is separate from stochastic betting.
+        paths = min(settings.trials, 384 if live else 768)
+        forecasts, paired = continuations(*continuation, state, moves, paths, settings.seed)
+        for (action, to), forecast in zip(moves, forecasts, strict=True):
+            cost = (to - players[hero]["street_commitment"] if to is not None
+                    else frame["to_call"] if action == "call" else 0)
+            values.append(dict(action=action, to=to, cost=cost, played=(action, to) == played,
+                               ev_bb=forecast["ev_chips"] / frame["big"], **forecast))
+    else:
+        for action, to in moves:
+            cost, gains = _payoffs(frame, hero, button, vs, action, to, settings.call_probability)
+            ev = mean(gains)
+            paired.append(gains)
+            values.append(dict(action=action, to=to, cost=cost, ev_chips=ev, ev_bb=ev / frame["big"],
+                               mc_se_chips=se(gains), played=(action, to) == played))
     # When a check and fold are worth the same, preserve the option to see more cards.
     best = max(range(len(values)), key=lambda i: (values[i]["ev_chips"], values[i]["action"] == "check"))
     for row, gains in zip(values, paired, strict=True):
         row["gap_chips"] = values[best]["ev_chips"] - row["ev_chips"]
-        row["gap_mc_se_chips"] = se(paired[best] - gains)
+        difference = paired[best] - gains
+        row["gap_mc_se_chips"] = (float(difference.std(ddof=1) / paths**.5)
+                                  if paths else se(difference))
 
     call = frame["to_call"]
     cap = players[hero]["start"] - players[hero]["stack"] + call
@@ -253,7 +261,7 @@ def simulate_decision(frame, settings=None, *, played=None, inferred_ranges=None
     return dict(
         method="exact" if exact else "monte_carlo",
         deals=len(mass),
-        seed=None if exact else settings.seed,
+        seed=None if exact and not paths else settings.seed,
         opponents=len(rivals),
         current_ahead=mean(ahead) if ahead is not None else None,
         win=mean(best_rival < 0),
@@ -266,7 +274,9 @@ def simulate_decision(frame, settings=None, *, played=None, inferred_ranges=None
         eligible_pot_after_call=eligible if call else None,
         values=values,
         best_index=best,
-        call_probability=settings.call_probability,
+        call_probability=None if paths else settings.call_probability,
+        response_mode="adaptive" if paths else "fixed",
+        paths=paths,
         weighted_seats=sorted(set(settings.ranges) | set(inferred)),
         opponent_ranges=_range_summary(state, settings.ranges, inferred, range_mode),
         range_mode=range_mode,
@@ -285,73 +295,28 @@ def simulate_review(review, settings):
         raise ValueError("Select one of your decisions.")
     action = move["action"]
     to = move["amount"] if action in ("bet", "raise") else None
+    profiles = before_hand(review, settings.hand_number - 1)
+    styles = review.get("bot_personalities", {}) if review.get("table_mode") != "hidden" else {}
+    if "table_mode" not in review:
+        styles = dict.fromkeys(SEATS, "balanced")
     inferred = {}
     if settings.range_mode != "uniform":
         prior_actors = {e.get("seat") for e in hand["events"][2 : settings.cursor + 2]}
-        # Reviews recorded before table modes used the original balanced policy.
-        styles = review.get("bot_personalities", {})
-        if "table_mode" not in review:
-            styles = dict.fromkeys(SEATS, "balanced")
         estimates = practice_model(settings.range_mode).predict_play(hand, settings.cursor, styles)
         inferred = {
             s: dist for s, dist in estimates.items() if s in prior_actors and s not in settings.ranges
         }
-    return simulate_decision(frame, settings, played=(action, to), inferred_ranges=inferred)
+    # Explicit call rates keep the legacy sensitivity exercise available.
+    adaptive = settings.response_mode == "adaptive" or (
+        settings.response_mode is None and "call_probability" not in settings.model_fields_set
+    )
+    continuation = (hand, settings.cursor, profiles, styles) if adaptive else None
+    report = simulate_decision(frame, settings, played=(action, to), inferred_ranges=inferred,
+                               continuation=continuation)
+    return dict(report, profiles=profiles)
 
 
-def _bot_replies(frame, target, state, draws, mass, increment, acted_at, styles):
-    """Condition each response on its simulated holding and the proposed hero wager."""
-    players = frame["players"]
-    hero = SEATS.index(frame["hero"])
-    cost = target - players[hero]["street_commitment"]
-    stacks = [0 if p["folded"] else p["stack"] for p in players]
-    stacks[hero] -= cost
-    model = practice_model("bots")
-    continuing = {}
-    first = None
-    for i in clockwise(hero)[:-1]:
-        if not stacks[i]:
-            continue
-        seat = SEATS[i]
-        paid = players[i]["street_commitment"]
-        call = min(stacks[i], target - paid)
-        reopened = i not in acted_at or target - acted_at[i] >= increment
-        can_raise = stacks[i] > call and reopened and any(stacks[j] for j in range(6) if j != i)
-        facing = dict(
-            frame,
-            actor=seat,
-            high=target,
-            to_call=call,
-            pot=frame["pot"] + cost,
-            legal_actions=["raise"] if can_raise else [],
-        )
-        spot = Spot.from_frame(facing, frame["hero"], False)
-        ids = draws.holdings[:, state.seats.index(seat)]
-        folds = model.likelihood(spot, "fold", styles.get(seat))[ids]
-        continuing[i] = 1 - folds
-        if first is None:
-            raises = model.likelihood(spot, "raise", styles.get(seat))[ids]
-            first = dict(
-                seat=seat,
-                fold=float(mass @ folds),
-                raise_to=float(mass @ raises),
-                call=float(mass @ (1 - folds - raises)),
-            )
-    return continuing, first
-
-
-def live_analysis(hand, increment, acted_at, styles=None):
-    """Analyze a frozen practice turn using only its public prefix and the hero cards."""
-    frame = hand["frames"][-1]
-    styles = styles or {}
-    ranges = practice_model("bots").predict_play(hand, len(hand["frames"]) - 1, styles)
-    state = RangeSet.prepare(frame["hero_cards"], frame["board"], ranges)
-    draws, mass, exact = _deals(state, Settings(trials=2048))
-    ahead, diff = _comparisons(state, draws)
-    best = diff.max(axis=1)
-    hero = SEATS.index(frame["hero"])
-    button = next(i for i, p in enumerate(frame["players"]) if p["position"] == "BTN")
-    vs = {SEATS.index(seat): diff[:, j] for j, seat in enumerate(state.seats)}
+def live_moves(frame):
     moves = [(a, None) for a in frame["legal_actions"] if a in ("fold", "call", "check")]
     if frame["min_to"] is not None:
         pot = frame["pot"] + frame["to_call"]
@@ -361,25 +326,20 @@ def live_analysis(hand, increment, acted_at, styles=None):
         }
         wager = "bet" if "bet" in frame["legal_actions"] else "raise"
         moves.extend((wager, t) for t in sorted(sizes))
-    values = []
-    for action, target in moves:
-        rates, reply = (
-            (1.0, None)
-            if target is None
-            else _bot_replies(frame, target, state, draws, mass, increment, acted_at, styles)
-        )
-        _, net = _payoffs(frame, hero, button, vs, action, target, rates)
-        values.append(
-            dict(action=action, to=target, ev_bb=float(mass @ net) / frame["big"], reply=reply)
-        )
+    return moves
+
+
+def live_analysis(hand, increment=None, acted_at=None, styles=None):
+    """Replay the public prefix to recover betting rights, including short all-ins."""
+    frame = hand["frames"][-1]
+    cursor = len(hand["frames"]) - 1
+    styles = styles or {}
+    profiles = hand.get("profiles", {})
+    ranges = practice_model("bots").predict_play(hand, cursor, styles)
+    report = simulate_decision(frame, Settings(trials=2048), inferred_ranges=ranges, live=True,
+                               continuation=(hand, cursor, profiles, styles))
     call = frame["to_call"]
-    cap = frame["players"][hero]["start"] - frame["players"][hero]["stack"] + call
-    pot = sum(min(cap, p["start"] - p["stack"]) for p in frame["players"])
-    return dict(
-        deals=len(mass),
-        exact=exact,
-        values=values,
-        pot_ratio=pot / call if call else None,
-        current_ahead=float(mass @ ahead) if ahead is not None else None,
-        equity=float(mass @ ((best <= 0) / (1 + (diff == 0).sum(axis=1)))),
-    )
+    ratio = (report["eligible_pot_after_call"] - call) / call if call else None
+    return dict(deals=report["deals"], exact=report["method"] == "exact", paths=report["paths"],
+                values=report["values"], pot_ratio=ratio, current_ahead=report["current_ahead"],
+                equity=report["equity"])
