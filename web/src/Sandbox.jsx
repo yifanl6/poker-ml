@@ -80,11 +80,90 @@ const newSeat = (bet = "0") => ({ stack: "10000", bet, folded: false })
 const initialWager = {
   pot: "400",
   seats: [newSeat(), newSeat("200")],
+  dealer: null,
+  small: "50",
+  big: "100",
 }
 const seatOrder = [[], [0, 3], [0, 2, 4], [0, 1, 3, 5], [0, 1, 2, 4, 5], [0, 1, 2, 3, 4, 5]]
 
 const validChips = (value) => /^\d+$/.test(value) && +value <= 1e9
-function wagerError({ pot, seats }) {
+// Seats are ordered clockwise, starting at the bottom. Folds leave the button in place.
+function positionAt({ dealer, seats }, index) {
+  if (dealer === null) return null
+  const count = seats.length
+  const offset = (index - dealer + count) % count
+  if (count === 2) return offset === 0 ? "BTN/SB" : "BB"
+  return ["BTN", "SB", "BB", ...["UTG", "HJ", "CO"].slice(6 - count)][offset]
+}
+
+function blindError({ small, big }) {
+  if (![small, big].every((n) => validChips(n) && +n > 0))
+    return "Use whole blinds between 1 and 1,000,000,000 chips."
+  if (+small >= +big) return "Small blind must be less than big blind."
+  return ""
+}
+
+function postBlinds(wager) {
+  const invalid = blindError(wager)
+  const seats = wager.seats.map((row, index) => {
+    const position = positionAt(wager, index)
+    const blind = position === "BB" ? "big" : position?.endsWith("SB") ? "small" : null
+    if (!blind || invalid) return row.posted ? { ...row, bet: "0", posted: null } : row
+    const amount = validChips(row.stack) ? Math.min(+row.stack, +wager[blind]) : 0
+    return { ...row, bet: String(amount), posted: blind }
+  })
+  return { ...wager, seats }
+}
+
+function DealerSettings({ wager, setWager }) {
+  const configure = (patch) => setWager(postBlinds({ ...wager, ...patch }))
+  const error = blindError(wager)
+  return (
+    <div className="labDealer" role="group" aria-label="Dealer and blinds">
+      <label>
+        Dealer
+        <select
+          value={wager.dealer ?? ""}
+          onChange={(e) => configure({ dealer: e.target.value === "" ? null : Number(e.target.value) })}
+        >
+          <option value="">Choose dealer</option>
+          {wager.seats.map((_, i) => (
+            <option key={i} value={i}>
+              {player(i)}
+            </option>
+          ))}
+        </select>
+      </label>
+      {["small", "big"].map((key) => (
+        <label key={key}>
+          {key === "small" ? "Small blind" : "Big blind"}
+          <input
+            inputMode="numeric"
+            value={wager[key]}
+            aria-invalid={!!error}
+            onChange={(e) => configure({ [key]: e.target.value })}
+          />
+        </label>
+      ))}
+      {error ? (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      ) : (
+        <p>
+          {wager.dealer === null
+            ? "Choose a dealer to set positions and post both blinds."
+            : wager.seats.length === 2
+              ? "Heads-up, the dealer posts the small blind."
+              : "Changing the dealer or blinds sets both blind bets."}
+        </p>
+      )}
+    </div>
+  )
+}
+
+function wagerError({ pot, seats, dealer, small, big }) {
+  if (dealer !== null && blindError({ small, big })) return blindError({ small, big })
   if (!validChips(pot) || seats.some((row) => !validChips(row.bet) || !validChips(row.stack)))
     return "Use whole chips from 0 to 1,000,000,000."
   const over = seats.findIndex((row) => +row.bet > +row.stack)
@@ -99,7 +178,7 @@ function Wager({ wager, setWager }) {
     setWager({
       ...wager,
       seats: wager.seats.map((row, i) =>
-        !i || row.folded ? row : { ...row, bet: String(Math.min(amount, +row.stack)) },
+        !i || row.folded ? row : { ...row, bet: String(Math.min(amount, +row.stack)), posted: null },
       ),
     })
   }
@@ -150,6 +229,9 @@ function SeatSettings({ wager, setWager, error }) {
       ...wager,
       seats: wager.seats.map((row, i) => {
         if (i !== index) return row
+        if ("bet" in patch) return { ...row, ...patch, posted: null }
+        if (row.posted && "stack" in patch && validChips(patch.stack))
+          return { ...row, ...patch, bet: String(Math.min(+patch.stack, +wager[row.posted])) }
         return { ...row, ...patch }
       }),
     })
@@ -165,7 +247,10 @@ function SeatSettings({ wager, setWager, error }) {
       <div ref={rows} className="labRows" tabIndex={0} role="group" aria-label="Player amounts">
         {wager.seats.map((row, i) => (
           <div className="labRow" key={i}>
-            <span>{player(i)}</span>
+            <span>
+              {player(i)}
+              {wager.dealer !== null && <small className="labRowPosition">{positionAt(wager, i)}</small>}
+            </span>
             <input
               aria-label={i ? player(i) + " total chips" : "Your total chips"}
               inputMode="numeric"
@@ -187,7 +272,7 @@ function SeatSettings({ wager, setWager, error }) {
           </div>
         ))}
       </div>
-      {error && (
+      {error && !blindError(wager) && (
         <p className="error" role="alert">
           {error}
         </p>
@@ -411,6 +496,11 @@ function Results({ spot, wager, error, update }) {
               {label(pin.spot.hero)} · {label(pin.spot.board) || "Preflop"}
             </p>
             <p>Against {pin.spot.opponents.map(label).join(", ")}</p>
+            {pin.wager.dealer !== null && (
+              <p>
+                Dealer · {player(pin.wager.dealer)} · Blinds {pin.wager.small} / {pin.wager.big}
+              </p>
+            )}
             <p>
               Pot before bets {fmt(+pin.wager.pot)} · Bets{" "}
               {pin.wager.seats.map((r) => fmt(+r.bet) + (r.folded ? " (folded)" : "")).join(" / ")}
@@ -433,7 +523,7 @@ function Results({ spot, wager, error, update }) {
   )
 }
 
-function SandboxSeat({ index, spot, hand, row, edit, randomize, remove }) {
+function SandboxSeat({ index, spot, hand, row, position, edit, randomize, remove }) {
   const valid = validChips(row.stack) && validChips(row.bet) && +row.stack >= +row.bet
   const remaining = valid ? +row.stack - +row.bet : null
   const status = row.folded ? "Folded" : remaining === 0 ? "All-in" : null
@@ -461,6 +551,22 @@ function SandboxSeat({ index, spot, hand, row, edit, randomize, remove }) {
             </span>
           </span>
         </button>
+        {position && (
+          <span className={"labPosition " + (position.endsWith("SB") ? "SB" : position)}>
+            {position === "BTN/SB" ? (
+              <>
+                <Term name="BTN" /> / <Term name="SB" />
+              </>
+            ) : (
+              <Term name={position} />
+            )}
+          </span>
+        )}
+        {position?.startsWith("BTN") && (
+          <span className="buttonChip">
+            <Term name="BTN">D</Term>
+          </span>
+        )}
         {index > 0 && (hand || remove) && (
           <div className="labEdit">
             {hand && (
@@ -495,23 +601,31 @@ export function Sandbox({ replay }) {
   const current = error ? null : +wager.pot + wager.seats.reduce((n, row) => n + Number(row.bet), 0)
   function addOpponent() {
     setSpot({ ...spot, opponents: [...opponents, null] })
-    setWager({ ...wager, seats: [...wager.seats, newSeat()] })
+    setWager(postBlinds({ ...wager, seats: [...wager.seats, newSeat()] }))
   }
   function removeOpponent(index) {
     const rows = wager.seats.filter((_, j) => j !== index)
     if (rows.every((row) => row.folded)) rows[0] = { ...rows[0], folded: false }
     setSpot({ ...spot, opponents: opponents.filter((_, j) => j !== index - 1) })
-    setWager({ ...wager, seats: rows })
+    // If the dealer leaves, their clockwise neighbor inherits the button.
+    const dealer =
+      wager.dealer === null
+        ? null
+        : (wager.dealer > index ? wager.dealer - 1 : wager.dealer) % rows.length
+    setWager(postBlinds({ ...wager, dealer, seats: rows }))
   }
   function importReplay() {
     setSpot(copy)
-    setWager({
-      ...wager,
-      seats: [copy.hero, ...copy.opponents].map((_, i) => ({
-        ...(wager.seats[i] ?? newSeat()),
-        folded: false,
-      })),
-    })
+    setWager(
+      postBlinds({
+        ...wager,
+        dealer: wager.dealer > copy.opponents.length ? 0 : wager.dealer,
+        seats: [copy.hero, ...copy.opponents].map((_, i) => ({
+          ...(wager.seats[i] ?? newSeat()),
+          folded: false,
+        })),
+      }),
+    )
   }
   function restore(spot, wager) {
     setSpot(spot)
@@ -582,6 +696,7 @@ export function Sandbox({ replay }) {
       <div className="practiceGrid previewGrid">
         <section className="liveSpace" aria-label="Scenario">
           <div>
+            <DealerSettings wager={wager} setWager={setWager} />
             <div className="streetBar">
               <span>
                 <Term name={street(board)} />
@@ -612,6 +727,7 @@ export function Sandbox({ replay }) {
                 spot={seatOrder[opponents.length][i]}
                 hand={hand}
                 row={wager.seats[i]}
+                position={positionAt(wager, i)}
                 edit={() =>
                   edit(
                     i ? player(i) : "Your cards",

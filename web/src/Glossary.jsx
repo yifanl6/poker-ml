@@ -16,7 +16,7 @@ const sections = {
   "Seats and blinds": {
     SB: [
       "Small blind",
-      "The seat immediately left of the dealer button. This player puts in the smaller forced bet before seeing any cards.",
+      "The player immediately left of the dealer posts the smaller forced bet. When only two players are seated, the dealer posts it.",
       "At a 50 / 100 table, the small blind posts 50 chips.",
     ],
     BB: [
@@ -217,8 +217,8 @@ const normalize = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, "")
 export const GlossaryContext = createContext(null)
 
 const shortMeaning = {
-  SB: "The first seat left of the dealer posts the smaller forced bet.",
-  BB: "The second seat left of the dealer posts the larger forced bet. BB also measures bets and stacks.",
+  SB: "The player left of the dealer posts the smaller forced bet. Heads-up, the dealer posts it.",
+  BB: "The player left of the small blind posts the larger forced bet. BB also measures bets and stacks.",
   Equity: "Your expected share of the pot at showdown, including your share of any ties.",
   "Pot odds": "The amount you can win compared with the cost of calling.",
   EV: "How many chips a decision gains or loses on average over repeated hands.",

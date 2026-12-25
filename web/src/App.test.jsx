@@ -711,3 +711,68 @@ live("keeps equity above the player list and supports fixed or unknown random ha
   expect(button("Edit your cards").querySelectorAll(".hole.face .card")).toHaveLength(2)
   await screen.findByText("Estimated · 10,000 deals")
 })
+
+live(
+  "assigns Sandbox positions clockwise and posts stack-capped blinds when the dealer changes",
+  async () => {
+    window.history.replaceState(null, "", "/#sandbox")
+    render(<App />)
+    const edit = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
+    const bets = () =>
+      Array.from(
+        screen
+          .getByRole("group", { name: "Player amounts" })
+          .querySelectorAll('input[aria-label$=" bet"]'),
+        (input) => input.value,
+      )
+    const positions = () =>
+      Array.from(screen.getByLabelText("Sandbox poker table").querySelectorAll(".labPosition"), (item) =>
+        item.textContent.replaceAll(" ", ""),
+      )
+    await screen.findByText("Exact · 990 deals")
+    expect(positions()).toEqual([])
+    edit("Small blind", "25")
+    edit("Dealer", "0")
+    expect(positions()).toEqual(["BTN/SB", "BB"])
+    expect(bets()).toEqual(["25", "100"])
+    expect(button("Define D").closest(".badge").textContent).toContain("You")
+    edit("Big blind", "75")
+    await screen.findByText("Call 50 · eligible pot 550")
+    expect(bets()).toEqual(["25", "75"])
+    click("Pin result")
+    edit("Opponent 1 total chips", "40")
+    expect(bets()).toEqual(["25", "40"])
+    expect(screen.getByText("All-in")).toBeTruthy()
+    edit("Opponent 1 total chips", "1000")
+    expect(bets()).toEqual(["25", "75"])
+    click("Add opponent")
+    expect(positions()).toEqual(["BTN", "SB", "BB"])
+    expect(bets()).toEqual(["0", "25", "75"])
+    click("Add opponent")
+    expect(positions()).toEqual(["BTN", "SB", "BB", "CO"])
+    click("Add opponent")
+    expect(positions()).toEqual(["BTN", "SB", "BB", "HJ", "CO"])
+    click("Add opponent")
+    edit("Opponent 3 bet", "125")
+    edit("Dealer", "5")
+    expect(positions()).toEqual(["SB", "BB", "UTG", "HJ", "CO", "BTN"])
+    expect(bets()).toEqual(["25", "75", "0", "125", "0", "0"])
+    fireEvent.click(screen.getByLabelText("Fold Opponent 1"))
+    expect(positions()[1]).toBe("BB")
+    expect(bets()[1]).toBe("75")
+    edit("Big blind", "20")
+    expect(screen.getByRole("alert").textContent).toContain("less than big blind")
+    edit("Big blind", "50")
+    click("Remove opponent 5")
+    expect(screen.getByLabelText("Dealer").value).toBe("0")
+    expect(bets()).toEqual(["0", "25", "50", "125", "0"])
+    click("Restore pinned scenario")
+    await screen.findByText("Call 50 · eligible pot 550")
+    expect(positions()).toEqual(["BTN/SB", "BB"])
+    expect(screen.getByLabelText("Big blind").value).toBe("75")
+    edit("Your bet", "120")
+    edit("Dealer", "")
+    expect(positions()).toEqual([])
+    expect(bets()).toEqual(["120", "0"])
+  },
+)

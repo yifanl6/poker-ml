@@ -509,3 +509,109 @@ html:has(.sandbox dialog[open]) {
     padding: 0 6px;
   }
 }
+
+.labDealer {
+  display: grid;
+  grid-template-columns: minmax(140px, 1.4fr) repeat(2, minmax(94px, 1fr)) minmax(140px, 1.8fr);
+  align-items: end;
+  gap: 12px;
+  padding: 2px 4px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.labDealer label {
+  display: grid;
+  gap: 6px;
+  color: var(--soft);
+  font-size: 12px;
+}
+.labDealer input,
+.labDealer select {
+  width: 100%;
+  height: 35px;
+  padding: 6px 8px;
+  font-size: 13px;
+  color: var(--text);
+}
+.labDealer input {
+  font-family: var(--mono);
+}
+.labDealer input[aria-invalid="true"] {
+  border-color: #df7978;
+}
+.labDealer p {
+  font-size: 11.5px;
+  line-height: 1.45;
+  margin: 0;
+}
+.labPosition,
+.labRowPosition {
+  color: var(--soft);
+  font: 500 10px var(--mono);
+}
+.labPosition {
+  position: absolute;
+  right: -5px;
+  top: -10px;
+  background: #2c394b;
+  border: 1px solid #4c5f73;
+  border-radius: 3px;
+  padding: 2px 5px;
+  line-height: 1.2;
+  z-index: 1;
+}
+.labPosition.BTN {
+  color: #62e4b9;
+  background: #12382e;
+  border-color: #286d58;
+}
+.labPosition.SB {
+  color: #ffda96;
+  background: #3b3020;
+  border-color: #705537;
+}
+.labPosition.BB {
+  color: #c4c5ff;
+  background: #292946;
+  border-color: #595886;
+}
+.labRowPosition {
+  display: block;
+  margin-top: 1px;
+  color: var(--mint);
+}
+.sandbox .buttonChip {
+  font-family: var(--mono);
+}
+.sandbox .spot1 .buttonChip,
+.sandbox .spot2 .buttonChip {
+  left: calc(100% + 4px);
+}
+.sandbox .spot4 .buttonChip,
+.sandbox .spot5 .buttonChip {
+  right: calc(100% + 4px);
+}
+@container (max-width: 650px) {
+  .labDealer {
+    grid-template-columns: 1.45fr 1fr 1fr;
+    gap: 7px;
+    padding: 0 0 10px;
+  }
+  .labDealer p {
+    grid-column: 1/-1;
+  }
+  .labDealer label {
+    min-width: 0;
+    font-size: 11px;
+  }
+  .labDealer input,
+  .labDealer select {
+    padding: 5px;
+    font-size: 12px;
+  }
+  .labPosition {
+    font-size: 9px;
+    top: -9px;
+    right: -4px;
+    padding: 2px 4px;
+  }
+}

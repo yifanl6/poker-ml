@@ -571,6 +571,11 @@ function App() {
             stacks and bets in the panel below equity. Each panel scrolls separately.
           </p>
           <p>
+            Choose a dealer to mark the positions clockwise and set the two blind bets. Heads-up, the
+            dealer posts the small blind. Changing positions or blind amounts sets the blind bets again.
+            You can edit them afterward. Include each bet only once when entering the pot.
+          </p>
+          <p>
             Enter the pot from earlier streets. Total chips is each player’s stack at the start of this
             round. Bet is what they’ve already committed this round. Folded chips stay in the pot. Known
             folded cards remain unavailable. Everyone still playing calls up to their stack. Side pots

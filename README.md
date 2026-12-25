@@ -41,6 +41,10 @@ Select a street to add or change cards, or remove the most recent street to step
 
 ### Set up the players
 
+Select **Dealer** above the table to mark every position clockwise. The button is labeled **D**. With two players, the dealer posts the small blind. With three or more, the two seats after the button post the small and big blinds. The remaining positions are CO, HJ and UTG as seats are added. Folding leaves the positions unchanged. Removing the dealer moves the button to the next player clockwise.
+
+**Small blind** and **Big blind** default to 50 and 100 chips. Selecting a dealer, changing the blinds or resizing the table sets both blind bets, capped at each player's stack. You can edit those bets afterward. These controls set the current round's contributions even if you have already added community cards. Leave the dealer unselected for manual setup. Clearing the dealer removes automatically posted bets and keeps manual edits.
+
 Showdown equity stays above the independently scrolling player list. Each player badge shows chips left and the amount already in this round. Enter the pot from earlier streets under the table. In **Stacks and bets**, set each player's **Total chips** at the start of this betting round and the amount already committed under **Bet**. For example, 500 total chips with 150 bet leaves 350 behind. Check **Fold** to exclude a player from winning. Their bet stays in the pot and any known cards still block future deals. Uncheck the box to bring them back.
 
 The table shows the pot now. The projected pot assumes every active player matches the highest live wager up to their own stack. Sandbox separates side pots, returns unmatched chips and excludes side pots you cannot win from your call price. It treats the earlier pot as shared by all remaining players and assumes no further raises or rake.
