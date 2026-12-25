@@ -12,6 +12,13 @@ from src.play import Hand
 from src.ranges import CARDS, PAIRS
 from src.replay import SEATS
 
+try:
+    from src._betting import Betting
+except ModuleNotFoundError as exc:
+    if exc.name != "src._betting":
+        raise
+    Betting = None  # Source installs work without a C compiler.
+
 
 def decision_table(hand, cursor, profiles):
     """Recover action order and raise rights, including cumulative short all-ins."""
@@ -85,6 +92,7 @@ def finish(h, move, future):
 def continuations(hand, cursor, profiles, styles, state, moves, trials, seed):
     """Reuse the same mutually compatible holdings, runout and policy seed across moves."""
     table = decision_table(hand, cursor, profiles)
+    engine = Betting(table) if Betting is not None else None
     start = table.stacks[table.hero]
     draws = sample_deals(state, trials, seed)
     rng = Random(seed)
@@ -102,10 +110,12 @@ def continuations(hand, cursor, profiles, styles, state, moves, trials, seed):
             table.holes[SEATS.index(seat)] = PAIRS[pair]
         future = [CARDS[c] for c in runout]
         policy_seed = rng.getrandbits(64)
+        results = engine.run(table.holes, future, table.personalities, policy_seed, moves) if engine else None
         for j, move in enumerate(moves):
             if move[0] == "fold":
                 continue
-            end, reply, raised, bet = finish(branch(table, policy_seed), move, future)
+            end, reply, raised, bet = (results[j] if engine else
+                                       finish(branch(table, policy_seed), move, future))
             gains[j, i] = end - start
             if reply:
                 first[j], action = reply

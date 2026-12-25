@@ -15,6 +15,14 @@ RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 RUN pip install -r /tmp/requirements-runtime.txt && pip check
 
+FROM dependencies AS native
+RUN if ! command -v gcc; then apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev; fi
+RUN pip install --target /compiler Cython==3.1.6 setuptools==80.9.0
+WORKDIR /build
+COPY ops/build_betting.py ops/
+COPY src/_betting.pyx src/_choices.pxd src/_choices.py src/
+RUN PYTHONPATH=/compiler python ops/build_betting.py build_ext --inplace
+
 FROM python:3.11-slim-bookworm AS runtime
 RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 && rm -rf /var/lib/apt/lists/*
 ENV PATH="/opt/venv/bin:$PATH" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
@@ -22,7 +30,9 @@ ENV PATH="/opt/venv/bin:$PATH" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 COPY --from=dependencies /opt/venv /opt/venv
 COPY src/ src/
+COPY --from=native /build/src/*.so src/
 COPY artifacts/ artifacts/
+RUN python -c 'from src._betting import Betting'
 USER 10001:10001
 EXPOSE 8000
 ENTRYPOINT ["python", "-m", "uvicorn", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]

@@ -3,6 +3,11 @@
 !src/
 src/**
 !src/*.py
+!src/_choices.pxd
+!src/_betting.pyx
+!ops/
+ops/**
+!ops/build_betting.py
 !artifacts/
 artifacts/**
 !artifacts/gru_v1.zip
@@ -28,5 +33,6 @@ tests/**
 !tests/test_worker.py
 !tests/test_play.py
 !tests/test_adaptive_play.py
+!tests/test_fast_play.py
 !tests/test_simulation.py
 !tests/test_range_v2.py

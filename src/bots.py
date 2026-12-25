@@ -6,6 +6,7 @@ from typing import Literal, get_args
 
 import eval7
 
+from src._choices import policy_action
 from src.strength import DECK
 
 Personality = Literal[
@@ -50,10 +51,19 @@ POLICIES = {
 }
 
 
+# Rank bits run from deuce to ace. Include the ace-low wheel.
+_WINDOWS = (0b1111 | (1 << 12), *(31 << i for i in range(9)))
+_ONE_SHORT = tuple(any((bits & window).bit_count() == 4 for window in _WINDOWS)
+                   for bits in range(1 << 13))
+_GRADES = (1, 5, 8, 10, 11, 12, 13, 14, 15)
+
+
 @lru_cache(maxsize=4096)
 def card_grade(cards, board):
     """A playability heuristic. Only the actor's cards and already exposed board enter."""
-    high, low = sorted((DECK[c].rank for c in cards), reverse=True)
+    high, low = DECK[cards[0]].rank, DECK[cards[1]].rank
+    if low > high:
+        high, low = low, high
     if not board:
         if high == low:
             return 5.5 + high * .5
@@ -61,26 +71,28 @@ def card_grade(cards, board):
                 + (high - low <= 2) * .85)
     visible = cards + board
     score = eval7.evaluate([DECK[c] for c in visible])
-    # eval7 exposes the made-hand category, from high card through straight flush.
-    category = eval7.handtype(score)
-    grade = {"High Card": 1, "Pair": 5, "Two Pair": 8, "Trips": 10, "Straight": 11,
-             "Flush": 12, "Full House": 13, "Quads": 14, "Straight Flush": 15}[category]
-    ranks = [DECK[c].rank for c in board]
-    if category == "Pair":
-        if high != low and high not in ranks and low not in ranks:
+    # eval7 encodes the made-hand category in the high byte.
+    category = score >> 24
+    grade = _GRADES[category]
+    ranks = 0
+    for c in board:
+        ranks |= 1 << DECK[c].rank
+    if category == 1:
+        matched = (1 << high | 1 << low) & ranks
+        if high == low:
+            matched = 1 << high
+        if not matched:
             grade = 1.5  # shared board pair
-        elif max(high if high == low or high in ranks else -1, low if low in ranks else -1) >= max(ranks):
+        elif matched.bit_length() >= ranks.bit_length():
             grade += 2
-    if len(board) == 5 and score == eval7.evaluate([DECK[c] for c in board]):
-        grade = min(grade, 3)
-    if len(board) < 5:
+    if len(board) == 5:
+        if score == eval7.evaluate([DECK[c] for c in board]):
+            grade = min(grade, 3)
+    else:
         suits = [c[1] for c in visible]
-        if any(suits.count(c[1]) == 4 for c in cards):
+        if suits.count(cards[0][1]) == 4 or suits.count(cards[1][1]) == 4:
             grade += 2.0
-        runs = set(ranks + [high, low])
-        if 12 in runs:
-            runs.add(-1)
-        if any(len(runs.intersection(range(i, i + 5))) == 4 for i in range(-1, 9)):
+        if _ONE_SHORT[ranks | (1 << high) | (1 << low)]:
             grade += 1.25
     return grade + high / 10
 
@@ -104,24 +116,8 @@ def adjustments(style, own, hero, facing_hero):
 def choose_action(strength, opponents, pot, options, rng, personality: Personality, *,
                   unraised=False, pending_chips=0, adjustment=(0., 0.)):
     """Compare a noisy card grade to the price and draw a legal action."""
-    policy = POLICIES[personality]
-    willingness, pressure = adjustment
-    call = options["to_call"]
-    odds = call / (pot + call)
-    if unraised:
-        odds = min(odds, 1 / (opponents + 1) + .08)
-    elif call and opponents > 1:
-        odds = call / (pot + call + .4 * pending_chips)
-    if call and strength + policy.willingness + willingness + rng.uniform(-.09, .12) < odds:
-        return "fold", None
-    if options["min_to"] is not None:
-        edge = strength - 1 / (opponents + 1)
-        chance = policy.pressure + pressure + policy.slope * max(0, edge)
-        # Avoid treating every subsequent raise as a fresh opening opportunity.
-        if call and not unraised and options.get("facing_raise"):
-            chance *= .65
-        if rng.random() < max(.002, min(policy.ceiling, chance)):
-            size = round((pot + call) * rng.choice(policy.sizes))
-            target = max(options["min_to"], options["high"] + size)
-            return options["legal_actions"][-1], min(target, options["max_to"])
-    return ("call" if call else "check"), None
+    return policy_action(
+        strength, opponents, pot, options["to_call"], options.get("high", 0),
+        options["min_to"] or 0, options.get("max_to") or 0, options["legal_actions"][-1] if options["min_to"] else None,
+        rng, POLICIES[personality], *adjustment, unraised, pending_chips, options.get("facing_raise", False),
+    )
