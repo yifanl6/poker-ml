@@ -200,10 +200,7 @@ def simulate_decision(frame, settings=None, *, played=None, inferred_ranges=None
     settings = settings or Settings()
     if frame["actor"] != frame["hero"] or frame["result"]:
         raise ValueError("Choose a decision where you were next to act.")
-    players = frame["players"]
-    hero = SEATS.index(frame["hero"])
-    button = next(i for i, p in enumerate(players) if p["position"] == "BTN")
-    rivals = {p["seat"] for p in players if not p["folded"] and p["seat"] != frame["hero"]}
+    rivals = {p["seat"] for p in frame["players"] if not p["folded"] and p["seat"] != frame["hero"]}
     if settings.ranges.keys() - rivals:
         raise ValueError("Specify ranges only for live opponents.")
     range_mode = settings.range_mode if isinstance(settings, ReviewRequest) else "bots" if live else "uniform"
@@ -215,6 +212,20 @@ def simulate_decision(frame, settings=None, *, played=None, inferred_ranges=None
         ranges[seat] = pd.DataFrame(list(weights.items()), columns=["holding", "probability"])
     moves = live_moves(frame) if live else _candidates(frame, settings, played)
     state = RangeSet.prepare(frame["hero_cards"], frame["board"], ranges)
+    summary, actions = _decision_stages(frame, settings, state, moves, continuation, played, live)
+    return dict(
+        **summary, **actions,
+        weighted_seats=sorted(set(settings.ranges) | set(inferred)),
+        opponent_ranges=_range_summary(state, settings.ranges, inferred, range_mode),
+        range_mode=range_mode,
+    )
+
+
+def _decision_stages(frame, settings, state, moves, continuation, played, live):
+    """Compute card-only results before starting the expensive betting continuations."""
+    players = frame["players"]
+    hero = SEATS.index(frame["hero"])
+    button = next(i for i, p in enumerate(players) if p["position"] == "BTN")
     draws, mass, exact = _deals(state, settings)
     ahead, differences = _comparisons(state, draws)
     vs = {SEATS.index(seat): differences[:, j] for j, seat in enumerate(state.seats)}
@@ -228,6 +239,25 @@ def simulate_decision(frame, settings=None, *, played=None, inferred_ranges=None
 
     def se(values):
         return 0.0 if exact else float(np.std(values, ddof=1) / np.sqrt(len(mass)))
+
+    call = frame["to_call"]
+    cap = players[hero]["start"] - players[hero]["stack"] + call
+    eligible = call + sum(min(cap, p["start"] - p["stack"]) for p in players)
+    yield dict(
+        method="exact" if exact else "monte_carlo",
+        deals=len(mass),
+        seed=None if exact and continuation is None else settings.seed,
+        opponents=len(state.seats),
+        current_ahead=mean(ahead) if ahead is not None else None,
+        win=mean(best_rival < 0),
+        tie=mean(best_rival == 0),
+        loss=mean(best_rival > 0),
+        equity=mean(shares),
+        equity_mc_se=se(shares),
+        call_cost=call,
+        pot_odds=call / eligible if call else None,
+        eligible_pot_after_call=eligible if call else None,
+    )
 
     values, paired = [], []
     paths = 0
@@ -255,31 +285,12 @@ def simulate_decision(frame, settings=None, *, played=None, inferred_ranges=None
         row["gap_mc_se_chips"] = (float(difference.std(ddof=1) / paths**.5)
                                   if paths else se(difference))
 
-    call = frame["to_call"]
-    cap = players[hero]["start"] - players[hero]["stack"] + call
-    eligible = call + sum(min(cap, p["start"] - p["stack"]) for p in players)
-    return dict(
-        method="exact" if exact else "monte_carlo",
-        deals=len(mass),
-        seed=None if exact and not paths else settings.seed,
-        opponents=len(rivals),
-        current_ahead=mean(ahead) if ahead is not None else None,
-        win=mean(best_rival < 0),
-        tie=mean(best_rival == 0),
-        loss=mean(best_rival > 0),
-        equity=mean(shares),
-        equity_mc_se=se(shares),
-        call_cost=call,
-        pot_odds=call / eligible if call else None,
-        eligible_pot_after_call=eligible if call else None,
+    yield dict(
         values=values,
         best_index=best,
         call_probability=None if paths else settings.call_probability,
         response_mode="adaptive" if paths else "fixed",
         paths=paths,
-        weighted_seats=sorted(set(settings.ranges) | set(inferred)),
-        opponent_ranges=_range_summary(state, settings.ranges, inferred, range_mode),
-        range_mode=range_mode,
     )
 
 
@@ -329,17 +340,26 @@ def live_moves(frame):
     return moves
 
 
-def live_analysis(hand, increment=None, acted_at=None, styles=None):
-    """Replay the public prefix to recover betting rights, including short all-ins."""
+def live_stages(hand, styles=None):
+    """One immutable public cutoff, one range estimate and two progressively richer reports."""
     frame = hand["frames"][-1]
     cursor = len(hand["frames"]) - 1
     styles = styles or {}
-    profiles = hand.get("profiles", {})
-    ranges = practice_model("bots").predict_play(hand, cursor, styles)
-    report = simulate_decision(frame, Settings(trials=2048), inferred_ranges=ranges, live=True,
-                               continuation=(hand, cursor, profiles, styles))
+    state = practice_model("bots").live_ranges(hand, cursor, styles)
+    continuation = (hand, cursor, hand.get("profiles", {}), styles)
+    stages = _decision_stages(frame, Settings(trials=2048), state, live_moves(frame),
+                              continuation, None, True)
+    summary = next(stages)
     call = frame["to_call"]
-    ratio = (report["eligible_pot_after_call"] - call) / call if call else None
-    return dict(deals=report["deals"], exact=report["method"] == "exact", paths=report["paths"],
-                values=report["values"], pot_ratio=ratio, current_ahead=report["current_ahead"],
-                equity=report["equity"])
+    ratio = (summary["eligible_pot_after_call"] - call) / call if call else None
+    equity = dict(deals=summary["deals"], exact=summary["method"] == "exact",
+                  pot_ratio=ratio, current_ahead=summary["current_ahead"], equity=summary["equity"])
+    yield equity
+    actions = next(stages)
+    yield dict(equity, paths=actions["paths"], values=actions["values"])
+
+
+def live_analysis(hand, increment=None, acted_at=None, styles=None):
+    """The original JSON interface remains available to API clients."""
+    _, complete = live_stages(hand, styles)
+    return complete

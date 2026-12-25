@@ -487,7 +487,7 @@ live("previews a chair and compares bot responses without making a wager", async
   click("Deal hand")
   await screen.findByText("Hero equity", {}, { timeout: 5000 })
   expect(screen.getByText("Pot odds 1.5 : 1")).toBeTruthy()
-  expect(screen.getByText("Leo facing your raise to 225")).toBeTruthy()
+  expect(await screen.findByText("Leo facing your raise to 225")).toBeTruthy()
   click("Preview response to Raise 288")
   expect(screen.getByText("Leo facing your raise to 288")).toBeTruthy()
   expect(button("Call 100")).toBeTruthy()

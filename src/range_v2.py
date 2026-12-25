@@ -246,7 +246,7 @@ class RangeV2:
         p = softmax(logits, axis=1)[:, names.index(action)]
         return p if spot.board else p[CLASS_ID]
 
-    def predict_play(self, hand, cursor, styles=None):
+    def _play_weights(self, hand, cursor, styles):
         """Read public actions strictly before cursor. Frame zero already includes both blinds."""
         if not 0 <= cursor < len(hand["frames"]):
             raise ValueError("Unknown decision frame")
@@ -273,6 +273,22 @@ class RangeV2:
                 weights[seat] += np.log(np.maximum(p, 1e-300))
             if action in ("bet", "raise"):
                 previous = seat
+        return holes, board, legal, weights
+
+    def live_ranges(self, hand, cursor, styles):
+        """Keep aligned pair IDs throughout live inference, avoiding five DataFrame round trips."""
+        from src.equity import RangeSet
+
+        holes, board, legal, weights = self._play_weights(hand, cursor, styles)
+        seats = tuple(sorted(weights))
+        probs = np.zeros((len(seats), len(PAIRS)))
+        for i, seat in enumerate(seats):
+            probs[i, legal] = softmax(weights[seat][legal])
+            probs[i] /= probs[i].sum()
+        return RangeSet(holes, board, seats, probs)
+
+    def predict_play(self, hand, cursor, styles=None):
+        _, _, legal, weights = self._play_weights(hand, cursor, styles)
         return {
             seat: pd.DataFrame(
                 dict(holding=HOLDINGS[legal], hand_class=CLASSES[legal], probability=softmax(w[legal]))

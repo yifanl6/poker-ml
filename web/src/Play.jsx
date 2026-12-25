@@ -3,6 +3,7 @@ import { PageHeader } from "./PageHeader"
 import { Moves } from "./Controls"
 import { CardPicker, PokerTable, StreetBar } from "./Table"
 import { History, Pause, Play, Plus, Square, Shuffle } from "lucide-react"
+import { loadInsights } from "./liveInsights"
 import { PracticeHeader, Insights } from "./PracticeTable"
 import { PlayerReads } from "./PlayerReads"
 import { personalities, tableModes } from "./opponents"
@@ -235,18 +236,17 @@ function LiveTable({ game, step, busy, change, end }) {
   useEffect(() => {
     if (!turn) return
     const controller = new AbortController()
-    request(
-      "/v1/play/" + game.id + "/insights?revision=" + game.revision,
-      undefined,
-      "GET",
-      controller.signal,
-    )
-      .then((data) => {
-        if (!controller.signal.aborted) setInsights(data)
-      })
-      .catch((e) => {
-        if (!controller.signal.aborted) setInsights({ revision: game.revision, error: e.message })
-      })
+    const { signal } = controller
+    loadInsights(game.id, game.revision, signal, (data) => {
+      if (!signal.aborted) setInsights(data)
+    }).catch((e) => {
+      if (signal.aborted) return
+      setInsights((previous) => ({
+        ...(previous?.revision === game.revision ? previous : {}),
+        revision: game.revision,
+        error: e.message,
+      }))
+    })
     return () => controller.abort()
   }, [game.id, game.revision, turn, attempt])
   const recent = s.events.at(-1)
@@ -340,7 +340,7 @@ function LiveTable({ game, step, busy, change, end }) {
             game={game}
             report={report}
             retry={() => {
-              setInsights(null)
+              setInsights((previous) => (previous?.deals ? { ...previous, error: null } : null))
               retry(attempt + 1)
             }}
           />

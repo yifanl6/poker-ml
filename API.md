@@ -67,6 +67,8 @@ Treat the table ID as private. Use a single API process. It retains the 128 most
 
 ### Live Play insights
 
+The default response is one JSON report. Append `&progressive=true` to `/v1/play/{game_id}/insights?revision={revision}` for newline-delimited JSON. The first line contains `revision`, `equity`, `current_ahead`, `deals`, `exact` and `pot_ratio`. The final line repeats these fields and adds `paths` and `values`. A cache hit can return only the final line. Parse complete lines across transport chunks. If the revision changes after streaming begins, the stream may end early. Ignore stale results and use the current revision.
+
 Use the revision from the current table. The server returns 409 for stale revisions, paused or ended tables and turns where the human cannot act. This read-only request uses the recorded public prefix, the human's cards and the betting rules. It has no access to private bot cards or the deck. The response echoes the revision. Discard the result after a move.
 
 The server samples 2,048 compatible deals from the Play bot model or enumerates small spaces exactly. `equity` splits ties. `current_ahead` excludes ties and is null preflop. `pot_ratio` gives eligible chips already in the pot per chip to call, or null for a free check.

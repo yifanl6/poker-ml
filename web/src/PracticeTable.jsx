@@ -66,16 +66,9 @@ export function Insights({ game, report, retry }) {
     report?.values?.find((v) => v.to && v.to === size) ?? report?.values?.find((v) => v.reply)
   return (
     <aside className="playInsights">
-      {report?.error ? (
-        <section>
-          <p role="alert">{report.error}</p>
-          <button className="secondary" onClick={retry}>
-            Retry analysis
-          </button>
-        </section>
-      ) : !report ? (
+      {!report ? (
         <section role="status">Estimating equity…</section>
-      ) : (
+      ) : report.deals ? (
         <>
           <section>
             <div className="spread">
@@ -111,8 +104,9 @@ export function Insights({ game, report, retry }) {
                 <Term name="EV" /> in <Term name="BB" />
               </small>
             </div>
+            {!report.values && !report.error && <p role="status">Simulating bets and raises…</p>}
             <div className="playValues">
-              {report.values.map((v) => {
+              {report.values?.map((v) => {
                 const Row = v.reply ? "button" : "div"
                 const label =
                   pretty(v.action) +
@@ -142,23 +136,33 @@ export function Insights({ game, report, retry }) {
           </section>
           {selected && <Responses move={selected} game={game} />}
           <PlayerReads profiles={game.profiles} names={game.names} hero={s.hero} />
-          <div className="assumptions">
-            {game.table_mode === "hidden" && (
-              <p>Forecasts use public actions without the hidden styles.</p>
-            )}
-            {selected && <p>Select a wager above to compare bot responses.</p>}
-            <p>
-              {report.paths ? (
-                <>
-                  {fmt(report.paths)} simulated hands per move. Bots can reraise and bet on later
-                  streets. Your later decisions use a balanced style.
-                </>
-              ) : (
-                "This server uses simplified betting."
+          {report.values && (
+            <div className="assumptions">
+              {game.table_mode === "hidden" && (
+                <p>Forecasts use public actions without the hidden styles.</p>
               )}
-            </p>
-          </div>
+              {selected && <p>Select a wager above to compare bot responses.</p>}
+              <p>
+                {report.paths ? (
+                  <>
+                    {fmt(report.paths)} simulated hands per move. Bots can reraise and bet on later
+                    streets. Your later decisions use a balanced style.
+                  </>
+                ) : (
+                  "This server uses simplified betting."
+                )}
+              </p>
+            </div>
+          )}
         </>
+      ) : null}
+      {report?.error && (
+        <section>
+          <p role="alert">{report.error}</p>
+          <button className="secondary" onClick={retry}>
+            Retry analysis
+          </button>
+        </section>
       )}
       <section className="mySeat">
         <div className="inline">

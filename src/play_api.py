@@ -5,6 +5,7 @@ from secrets import randbelow, token_urlsafe
 from typing import Annotated, Literal
 from uuid import uuid4
 
+from anyio import Lock
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -60,6 +61,8 @@ class Game:
         self.hands = []
         self.profiles = new_profiles()
         self.revision = 0
+        self.insights_lock = Lock()
+        self.insights_cache = None
         hero = SEATS.index(setup.seat) if setup.seat else randbelow(6)
         self.buyins = list(setup.bot_stacks or [setup.chips] * 5)
         self.buyins.insert(hero, setup.chips)
@@ -149,6 +152,7 @@ class Game:
             else:
                 raise ValueError("Wait for your turn.")
             self.record_action()
+        self.insights_cache = None
         self.revision += 1
 
 
