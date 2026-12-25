@@ -4,7 +4,7 @@ import { it, expect, afterEach, beforeEach, vi } from "vitest"
 import { configure, render, fireEvent, screen, cleanup, within, waitFor } from "@testing-library/react"
 import App from "./App"
 import { Moves } from "./Controls"
-import { examples, describe, displayTitle, replayOrigin } from "./hands"
+import { examples, describe, displayTitle, replayOrigin, replayState } from "./hands"
 
 const origin = `http://127.0.0.1:${Number(process.env.TEST_API_PORT || 8000)}`
 const realFetch = globalThis.fetch
@@ -49,6 +49,7 @@ it("maps blinds, prior calls and board markers into the timeline", () => {
 })
 it("keeps saved titles and distinguishes recorded lines from edited hands", () => {
   for (const game of examples) {
+    expect(game.cursor).toBe(0)
     expect(replayOrigin({ ...game, cursor: 0 })).toBe("Recorded hand")
     expect(displayTitle({ ...game, title: "Hand #" + game.source })).toBe(game.title)
     expect(displayTitle({ ...game, title: "My study notes" })).toBe("My study notes")
@@ -74,14 +75,58 @@ live("shows the Pluribus study and opens the named blind battle", async () => {
   expect(dialog.queryByText(/100_/)).toBeNull()
   click(/Blind vs. Blind with Pluribus/)
   expect(screen.getByText("Recorded hand · 2019 Pluribus study")).toBeTruthy()
-  await screen.findByText("Your action")
+  await screen.findByText("MrBlonde to act")
   checkBoard()
   expect(screen.getByText("Pluribus", { selector: ".identity strong" })).toBeTruthy()
   click("Save hand")
   expect(screen.getByLabelText("Hand name").value).toBe("Blind vs. Blind with Pluribus")
 })
 
-live("validates all bundled replay cutoffs against the API", async () => {
+live("starts each recording preflop, pays the winner and hides the result on rewind", async () => {
+  render(<App />)
+  const outcomes = [
+    ["MrWhite (Hero)", "1,449", "724", "862"],
+    ["MrPink", "1,015", "600", "620"],
+    ["MrBlue", "520", "230", "310"],
+    ["Pluribus", "1,060", null, "530"],
+  ]
+  for (const [i, game] of examples.entries()) {
+    if (i) {
+      click(examples[i - 1].title)
+      fireEvent.click(within(screen.getByRole("dialog")).getByText(game.title))
+    }
+    await screen.findByText("Blinds posted")
+    expect(screen.getByLabelText("Replay position").value).toBe("0")
+    expect(button("Preflop").className).toBe("on")
+    expect(screen.queryByLabelText("Ac")).toBeNull()
+    if (i === 3) click("Action log")
+    click("Last action")
+    const [name, pot, refund, profit] = outcomes[i]
+    await screen.findByText(name + " wins " + pot + " chips")
+    expect(screen.getByText("+" + profit + " net")).toBeTruthy()
+    if (refund) {
+      expect(screen.getByText(new RegExp(refund + " uncalled chips returned"))).toBeTruthy()
+      expect(screen.getByText("Everyone else folded.")).toBeTruthy()
+    } else {
+      expect(screen.getByText(/six-high straight/)).toBeTruthy()
+      expect(screen.getByLabelText("4h")).toBeTruthy()
+      expect(screen.getByLabelText("Ac")).toBeTruthy()
+      click("Previous action")
+      await screen.findByText("Your action")
+      expect(screen.queryByLabelText("4h")).toBeNull()
+      expect(screen.queryByLabelText("Ac")).toBeNull()
+      expect(screen.queryByText("Hand result")).toBeNull()
+    }
+  }
+})
+
+live("validates all bundled replay cutoffs and PHH finishing stacks against the API", async () => {
+  const finishingStacks = {
+    "100_45": [9950, 9775, 10000, 9413, 10000, 10862],
+    "100_3": [10620, 9775, 10000, 9605, 10000, 10000],
+    "100_0": [10310, 9900, 10000, 9790, 10000, 10000],
+    "100_11": [10530, 9470, 10000, 10000, 10000, 10000],
+  }
   for (const g of examples) {
     for (let i = 0; i <= g.hand.actions.length; i++) {
       const res = await fetch("/v1/state", {
@@ -93,13 +138,29 @@ live("validates all bundled replay cutoffs against the API", async () => {
       const state = await res.json()
       expect(state.event_count).toBe(i)
       expect(state.pot + state.players.reduce((n, p) => n + p.stack, 0)).toBe(60000)
+      const game = { ...g, cursor: i }
+      const view = replayState(game, state)
+      if (i < g.hand.actions.length) expect(view).toBe(state)
+      else {
+        expect(view.pot).toBe(0)
+        expect(view.players.map((p) => p.stack)).toEqual(finishingStacks[g.source])
+        if (state.status === "showdown") {
+          const actions = [...g.hand.actions]
+          actions[8] = "p2 cbr 150"
+          expect(replayState({ ...game, hand: { ...g.hand, actions } }, state)).toBe(state)
+        }
+      }
     }
   }
 })
+async function jumpToFlopBet() {
+  const slider = await screen.findByLabelText("Replay position")
+  fireEvent.change(slider, { target: { value: "9" } })
+  await screen.findByText("Showdown equity", {}, { timeout: 5000 })
+}
 live("steps back and forward, changes the current branch, then restores it", async () => {
   render(<App />)
-  // The first call can include model warm-up on a newly started server.
-  await screen.findByText("Showdown equity", {}, { timeout: 5000 })
+  await jumpToFlopBet()
   click("Previous action")
   await screen.findByText("MrBlue to act")
   click("Next action")
@@ -118,7 +179,7 @@ live("steps back and forward, changes the current branch, then restores it", asy
 })
 live("creates a custom hand, saves to Postgres then reloads with its playhead", async () => {
   render(<App />)
-  await screen.findByText("Your action")
+  await screen.findByText("Pluribus to act")
   click("New hand")
   click("Ad")
   click("Ks")
@@ -142,7 +203,7 @@ live("opens the research link directly and preserves back navigation from replay
   render(<App />)
   await screen.findByText("Model comparison")
   click("Replay")
-  await screen.findByText("Your action")
+  await screen.findByText("Pluribus to act")
   expect(window.location.hash).toBe("#replay")
   window.history.back()
   await screen.findByText("Model comparison")
@@ -189,7 +250,7 @@ live("switches targets, calibration models and synthetic defenders", async () =>
 })
 live("deals a new board after preflop and protects already visible cards", async () => {
   render(<App />)
-  await screen.findByText("Your action")
+  await screen.findByText("Pluribus to act")
   fireEvent.change(screen.getByRole("slider"), { target: { value: "6" } })
   await screen.findByText("Betting round complete")
   click("Deal Flop")
@@ -490,7 +551,7 @@ it("explains seat badges without choosing a seat or submitting the setup form", 
 
 live("preserves the replay cursor while looking up equity", async () => {
   render(<App />)
-  await screen.findByText("Showdown equity", {}, { timeout: 5000 })
+  await jumpToFlopBet()
   const cursor = screen.getByLabelText("Replay position").value
   click("Define Showdown equity")
   expect(screen.getByText(/your equity is 45%/)).toBeTruthy()
@@ -502,8 +563,9 @@ live("preserves the replay cursor while looking up equity", async () => {
 })
 
 live("compares a pinned flop against an edited turn and copies only visible replay cards", async () => {
-  window.history.replaceState(null, "", "/#sandbox")
   render(<App />)
+  await jumpToFlopBet()
+  click("Sandbox")
   await screen.findByText("Exact · 990 deals")
   expect(screen.getByRole("status").textContent).toContain("26.5%")
   expect(screen.getByText("25.0% needed")).toBeTruthy()

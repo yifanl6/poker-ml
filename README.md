@@ -96,7 +96,8 @@ Treat action values as a sensitivity exercise. After your bet or raise, each opp
 
 ## Explore a hand
 
-- **Replay** opens on *Chasing Hearts on the Button*. Click the title to choose among four recorded hands from the [2019 Pluribus study](https://www.csd.cs.cmu.edu/news/carnegie-mellon-and-facebook-ai-beats-professionals-in-sixplayer-poker). Each title describes the poker situation. Changing the action marks the replay as your variation. Step through with the arrow keys, scrub the timeline, or press Space to play and pause.
+- **Replay** opens on *Chasing Hearts on the Button*. Click the title to choose among four recorded hands from the [2019 Pluribus study](https://www.csd.cs.cmu.edu/news/carnegie-mellon-and-facebook-ai-beats-professionals-in-sixplayer-poker). Each starts at preflop, step 0, with the blinds posted. Step through with the arrow keys, scrub the timeline, or press Space to play and pause.
+- **Last action** shows who won, the pot paid, any uncalled chips returned and the final stacks. Only cards shown at the recorded showdown are revealed. Rewinding hides them again. Edited hands can end in a win by folds, but a showdown with unknown cards has no recorded winner.
 - **Try another line** by folding, checking, calling, betting or raising for the current seat. Original restores the recording. Choose New hand to pick hero's seat and cards and enter a hand manually.
 - **Saved hands** restores the recorded public events, hero's cards and playback position. Saving creates a new copy in local PostgreSQL. Deletion requires confirmation.
 - **Analysis** shows current lead, showdown share, likely opponent holdings, legal action values and support limits at hero's postflop decisions. Open Simulation settings to change hero's response to more aggression. Hidden opponent cards stay private.

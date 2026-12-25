@@ -7,7 +7,6 @@ const demos = [
     "Chasing Hearts on the Button",
     "p6",
     "Ah8h",
-    9,
     six,
     "p3 f|p4 cbr 225|p5 f|p6 cc|p1 f|p2 cc|d db KhTh6c|p2 cc|p4 cbr 362|p6 cc|p2 f|d db Qh|p4 cc|p6 cbr 724|p4 f",
   ],
@@ -16,7 +15,6 @@ const demos = [
     "King-High in a Three-Way Pot",
     "p2",
     "2hKc",
-    8,
     six,
     "p3 f|p4 cbr 225|p5 f|p6 f|p1 cc|p2 cc|d db 3d6h9d|p1 cbr 170|p2 f|p4 cc|d db 5s|p1 cbr 600|p4 f",
   ],
@@ -25,7 +23,6 @@ const demos = [
     "A River Bet on Paired Sevens",
     "p4",
     "Ah4h",
-    14,
     ["MrBlue", "MrBlonde", "MrWhite", "MrPink", "MrBrown", "Pluribus"],
     "p3 f|p4 cbr 210|p5 f|p6 f|p1 cc|p2 f|d db 7d5h9d|p1 cc|p4 cc|d db 7c|p1 cc|p4 cc|d db Qh|p1 cbr 230|p4 f",
   ],
@@ -34,17 +31,16 @@ const demos = [
     "Blind vs. Blind with Pluribus",
     "p2",
     "Ah6s",
-    16,
     ["Pluribus", "MrBlue", "MrBlonde", "MrWhite", "MrPink", "MrBrown"],
     "p3 f|p4 f|p5 f|p6 f|p1 cc|p2 cc|d db 5d6h2h|p1 cc|p2 cbr 130|p1 cc|d db 3h|p1 cc|p2 cbr 300|p1 cc|d db Js|p1 cc|p2 cc",
   ],
 ]
-export const examples = demos.map(([source, title, hero, cards, cursor, players, line]) => ({
+export const examples = demos.map(([source, title, hero, cards, players, line]) => ({
   source,
   title,
   players,
   hand: { hero, cards, actions: line.split("|") },
-  cursor,
+  cursor: 0,
 }))
 function recording(game) {
   return examples.find(
@@ -62,6 +58,50 @@ export function replayOrigin(game) {
     source.hand.actions.every((a, i) => a === actions[i])
     ? "Recorded hand"
     : "Your variation"
+}
+
+// Only public showdown reveals from the PHH belong here, outside the prediction prefix.
+const showdowns = {
+  "100_11": {
+    winner: "p1",
+    shown: { p1: { cards: ["4h", "Ac"] } },
+    reason: "A six-high straight beats Hero’s pair of sixes.",
+  },
+}
+
+export function replayState(game, state) {
+  if (game.cursor !== game.hand.actions.length || state.event_count !== game.cursor) return state
+  const recorded = replayOrigin(game) === "Recorded hand"
+  const showdown = recorded && state.status === "showdown" && showdowns[game.source]
+  if (!showdown && state.status !== "uncontested") return state
+
+  const winner = state.players.find((p) => (showdown ? p.seat === showdown.winner : !p.folded))
+  const others = state.players.filter((p) => p !== winner)
+  // The prefix pot still includes any part of the final wager nobody matched.
+  const refund = Math.max(0, winner.hand_commitment - Math.max(...others.map((p) => p.hand_commitment)))
+  const total = state.pot - refund
+  const name =
+    recorded && winner.seat === state.hero
+      ? recording(game).players[seats.indexOf(winner.seat)] + " (Hero)"
+      : nameOf(game, winner.seat)
+  return {
+    ...state,
+    pot: 0,
+    players: state.players.map((p) => ({
+      ...p,
+      street_commitment: 0,
+      stack: p.stack + (p === winner ? state.pot : 0),
+    })),
+    result: {
+      name,
+      total,
+      refund,
+      profit: state.pot - winner.hand_commitment,
+      reason: showdown ? showdown.reason : "Everyone else folded.",
+      awards: seats.map((seat) => (seat === winner.seat ? total : 0)),
+      shown: showdown ? showdown.shown : {},
+    },
+  }
 }
 
 export function displayTitle(game) {

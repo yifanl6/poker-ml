@@ -18,6 +18,7 @@ import {
   examples,
   displayTitle,
   replayOrigin,
+  replayState,
   request,
   pretty,
   seats,
@@ -221,7 +222,8 @@ function App() {
     setDefinition({ name, example })
     setModal("glossary")
   }
-  const state = result?.state
+  // Only settle the response for this exact playhead. Rewinding hides reveals immediately.
+  const state = result?.game === game ? replayState(game, result.state) : result?.state
   const open = (which) => {
     setPlaying(false)
     setModal(which)
@@ -234,7 +236,8 @@ function App() {
   }
   const load = (record) => {
     setOriginal(null)
-    setGame(record)
+    setResult(null)
+    setGame({ ...record })
     navigate("Replay")
     setReply("fold")
     close()
@@ -286,10 +289,10 @@ function App() {
       try {
         const r = await request("/v1/predict", hand, "POST", signal)
         if (signal.aborted) return
-        setResult(r)
+        setResult({ ...r, game })
         if (r.state.actor === hand.hero && r.state.street !== "preflop") {
           const info = await request("/v1/analyze", { ...hand, reply }, "POST", signal)
-          if (!signal.aborted) setResult(info)
+          if (!signal.aborted) setResult({ ...info, game })
         }
       } catch (e) {
         if (!signal.aborted) {
@@ -504,7 +507,7 @@ function App() {
                 </div>
                 <Playback {...{ game, jump, playing, setPlaying, speed, setSpeed }} />
               </div>
-              <Analysis {...{ game, result, jump, reply, setReply, busy }} />
+              <Analysis {...{ game, jump, reply, setReply, busy }} result={{ ...result, state }} />
             </div>
           ) : !error ? (
             <p role="status">Loading the poker table…</p>
@@ -576,6 +579,10 @@ function App() {
       )}
       {modal === "help" && (page === "Replay" || page === "Saved hands") && (
         <Modal title="Replay a hand" close={close}>
+          <p>
+            Recordings start at preflop with the blinds posted. Last action shows the winner, the pot
+            paid out and any uncalled chips returned. Rewind to hide showdown cards.
+          </p>
           <p>
             Use the left and right arrow keys to step through a hand. Press Space to play or pause. Click
             a street or a row in the action log to jump there.

@@ -106,13 +106,24 @@ export function Moves({ game, state: s, append, deal, reset, onMove, quick = [] 
   if (!s.actor)
     return (
       <div className="moveRow">
-        <strong>
-          {s.status === "awaiting_board"
-            ? "Betting round complete"
-            : s.status === "showdown"
-              ? "Showdown · pot unawarded"
-              : nameOf(game, s.players.find((p) => !p.folded).seat) + " wins the pot"}
-        </strong>
+        {s.result ? (
+          <div className="acting" role="status">
+            <div>
+              <strong>
+                {s.result.name} wins {fmt(s.result.total)} chips
+              </strong>
+              <small>{s.result.reason}</small>
+            </div>
+          </div>
+        ) : (
+          <strong>
+            {s.status === "awaiting_board"
+              ? "Betting round complete"
+              : s.status === "showdown"
+                ? "Showdown · opponent cards unknown"
+                : nameOf(game, s.players.find((p) => !p.folded).seat) + " wins the pot"}
+          </strong>
+        )}
         {s.status === "awaiting_board" ? (
           <button className="primary" onClick={deal}>
             <Layers />

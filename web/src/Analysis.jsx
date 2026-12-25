@@ -7,6 +7,7 @@ import {
   ChartNoAxesColumn,
   Users,
   BrainCircuit,
+  Trophy,
 } from "lucide-react"
 import { Term } from "./Glossary"
 import { fmt, pct, pretty, describe, streetNames, nameOf } from "./hands"
@@ -161,9 +162,25 @@ export function Analysis({ game, result, jump, reply, setReply, busy }) {
           Action log
         </button>
       </div>
+      {s.result && (
+        <div className="block neural">
+          <h3>
+            <Trophy />
+            Hand result
+          </h3>
+          <div className="spread">
+            {s.result.name}
+            <b>+{fmt(s.result.profit)} net</b>
+          </div>
+          <p>
+            {s.status === "showdown" ? "Showdown" : "Won by folds"} · {fmt(s.result.total)} chips paid.
+            {s.result.refund > 0 && " " + fmt(s.result.refund) + " uncalled chips returned."}
+          </p>
+        </div>
+      )}
       {log ? (
         <ActionLog game={game} jump={jump} />
-      ) : (
+      ) : s.result ? null : (
         <>
           {eq && (
             <div className="block overview">
@@ -255,7 +272,7 @@ export function Analysis({ game, result, jump, reply, setReply, busy }) {
               <p>
                 {s.status === "awaiting_board"
                   ? "Deal the next street or advance the replay."
-                  : "Rewind to inspect a decision. The pot is shown before settlement."}
+                  : "The opponent’s cards are unknown on this line, so the winner can’t be determined."}
               </p>
             </div>
           )}
