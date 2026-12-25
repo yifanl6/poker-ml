@@ -130,6 +130,14 @@ export function Portrait({ id }) {
     </svg>
   )
 }
+export function HoleCards({ cards }) {
+  return (
+    <span className={"hole " + (cards?.length ? "face" : "back")}>
+      {[0, 1].map((i) => (cards?.[i] ? <Card key={i} code={cards[i]} /> : <i key={i} />))}
+    </span>
+  )
+}
+
 function Seat({ player: p, state: s, game, spot, choose }) {
   const hero = p.seat === s.hero,
     turn = s.actor === p.seat
@@ -153,11 +161,7 @@ function Seat({ player: p, state: s, game, spot, choose }) {
         p.folded ? "folded" : "",
       ].join(" ")}
     >
-      {!p.folded && (!choose || hero) && (
-        <div className={"hole " + (cards?.length ? "face" : "back")}>
-          {[0, 1].map((i) => (cards?.[i] ? <Card key={i} code={cards[i]} /> : <i key={i} />))}
-        </div>
-      )}
+      {!p.folded && (!choose || hero) && <HoleCards cards={cards} />}
       <div className="badge">
         <Portrait id={hero ? 5 : bot} />
         <div className="identity">

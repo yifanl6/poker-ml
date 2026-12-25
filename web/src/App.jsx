@@ -559,17 +559,22 @@ function App() {
         <Modal title="Explore a scenario" close={close}>
           <p>
             Play follows a game against bots. Sandbox lets you pick a starting hand and board, then
-            change one thing at a time. Every player stays until showdown.
+            change one thing at a time. Use the Fold boxes to take players out of contention.
           </p>
           <p>
-            Choose cards for each opponent or leave them random. Random hands come from the remaining
-            deck, without using betting history. Use Replay to copy only the visible board, your cards
-            and the number of opponents at the current step.
+            Select an opponent to choose cards, deal a random pair that stays face up, or keep the hand
+            random across simulations. Randomize all opponents returns every opponent to face-down cards.
+            The amounts in each badge show chips left and chips already in this round.
           </p>
           <p>
-            Enter the pot before the bet and the amount you face. Other opponents match that amount.
-            Calling ends the betting, with one shared pot and no rake. Use replay leaves these
-            hypothetical amounts unchanged.
+            Use replay copies the visible board, your cards and the number of active opponents. Adjust
+            stacks and bets in the panel below equity. Each panel scrolls separately.
+          </p>
+          <p>
+            Enter the pot from earlier streets. Total chips is each player’s stack at the start of this
+            round. Bet is what they’ve already committed this round. Folded chips stay in the pot. Known
+            folded cards remain unavailable. Everyone still playing calls up to their stack. Side pots
+            exclude players who could not match the higher bets. Uncalled chips return to the bettor.
           </p>
           <p>
             Pin a result, then try a different turn or river. The difference is in percentage points. A

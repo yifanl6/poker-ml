@@ -35,24 +35,32 @@ Hover over a dotted term such as **HJ**, **BB** or **Showdown equity**, or focus
 
 ## Compare hands in Sandbox
 
-Click a player on the table to set their cards. Each of the one to five opponents can hold a fixed hand or draw uniformly from the remaining deck. Select a street to add or change cards, or remove the most recent street to step back. **Use replay** copies your cards, the visible board and the active opponent count at Replay’s current step. It leaves all opposing hands unknown and keeps your hypothetical wager settings.
+Click a player or their cards to edit a hand. **Keep random** leaves an opponent face down and samples the remaining deck across simulations. **Deal a random pair** reveals one possible holding and keeps it fixed. You can also select two specific cards. **Randomize all opponents** returns every opponent to a random hand while keeping chips and bets unchanged.
+
+Select a street to add or change cards, or remove the most recent street to step back. **Use replay** copies your cards, the visible board and the active opponent count at Replay’s current step. It clears folds, leaves opposing hands unknown and keeps the hypothetical chips and bets for seats that remain.
+
+### Set up the players
+
+Showdown equity stays above the independently scrolling player list. Each player badge shows chips left and the amount already in this round. Enter the pot from earlier streets under the table. In **Stacks and bets**, set each player's **Total chips** at the start of this betting round and the amount already committed under **Bet**. For example, 500 total chips with 150 bet leaves 350 behind. Check **Fold** to exclude a player from winning. Their bet stays in the pot and any known cards still block future deals. Uncheck the box to bring them back.
+
+The table shows the pot now. The projected pot assumes every active player matches the highest live wager up to their own stack. Sandbox separates side pots, returns unmatched chips and excludes side pots you cannot win from your call price. It treats the earlier pot as shared by all remaining players and assumes no further raises or rake.
 
 ### Try changing just the bet
 
-The example starts with A♥ 8♥ against K♠ K♦ on K♥ 10♥ 6♣. Keep **Pot before bet** at 400 chips. Compare **½ pot** with **Pot**.
+The example starts with A♥ 8♥ against K♠ K♦ on K♥ 10♥ 6♣. Keep **Pot before bets** at 400 chips. Compare **½ pot** with **Pot**.
 
 | Opponent bet | Your call | Pot after calling | Equity needed | Your equity | Call EV |
 | ---: | ---: | ---: | ---: | ---: | ---: |
 | 200 | 200 | 800 | 25.0% | 26.5% | +11.7 chips |
 | 400 | 400 | 1,200 | 33.3% | 26.5% | −82.4 chips |
 
-Break-even equity is the call divided by the final pot. Call EV is your unrounded equity times the final pot, minus the call. The bet changes the price of continuing. Your chance of winning stays the same because the cards and opponent assumptions stayed fixed.
+Break-even equity is the call divided by the final pot you can win. Call EV is your expected payout minus the cost to call. The bet changes the price of continuing. Your chance of winning stays the same because the cards and opponent assumptions stayed fixed.
 
-Sandbox assumes all other opponents match the first opponent’s wager, everyone reaches showdown, and there is one shared pot with no further betting or rake. With two opponents and a 200-chip bet into 400, the final pot after your call is 1,000. Sandbox uses card probabilities independently of betting behavior. For an estimate that uses bot actions, try a Play review.
+With two opponents each betting 200 into 400 and only 100 chips available to you, the main pot is 700 and the side pot is 200. Your call can win only the main pot. Sandbox uses card probabilities independently of betting behavior. For an estimate that uses bot actions, try a Play review.
 
 ### Try changing just the board
 
-Choose **Pin result** on the example flop, then add the 2♦ on the turn. Your equity drops from 26.5% to 15.9%. Seven rivers win. The 2♥ and 6♥ would make your flush but give the opponent a full house. **Restore pinned scenario** brings back the cards and wager settings. The pin lasts while you stay in Sandbox.
+Choose **Pin result** on the example flop, then add the 2♦ on the turn. Your equity drops from 26.5% to 15.9%. Seven rivers win. The 2♥ and 6♥ would make your flush but give the opponent a full house. **Restore pinned scenario** brings back the cards, dealer, blinds, pot, stacks, bets and folds. The pin lasts while you stay in Sandbox.
 
 Split pots count in proportion to each winner’s share. The calculator labels exhaustive results as exact and uses 10,000 repeatable simulations for larger scenarios. See the [Sandbox API](API.md#sandbox) for the enumeration rules.
 

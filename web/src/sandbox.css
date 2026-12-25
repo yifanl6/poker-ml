@@ -31,6 +31,7 @@
   border-color: var(--mint);
 }
 .sandbox .labPlayer {
+  text-align: left;
   font-size: 12px;
   line-height: 1.25;
 }
@@ -38,20 +39,67 @@
   width: clamp(26px, 4cqw, 36px);
   height: auto;
 }
-.sandbox .labPlayer small {
-  display: block;
-  font-weight: 500;
-  margin-top: 4px;
+.sandbox .labPlayer .identity {
+  align-items: flex-start;
+  gap: 2px;
 }
-.labPair {
+.sandbox .labBalance {
   display: flex;
-  justify-content: center;
   gap: 4px;
-  padding: 4px 0 3px;
+  align-items: center;
+  font: 500 clamp(10px, 1.26cqw, 12px) var(--mono);
+  color: var(--text);
 }
-.labPair .mini {
-  --cardw: 24px;
-  --cardh: 31px;
+.sandbox .labBalance:last-child {
+  color: var(--soft);
+}
+.sandbox .labPlayer:hover .identity strong {
+  color: var(--mint);
+}
+.sandbox .labPlayer .hole.face {
+  --cardw: clamp(28px, 4.2cqw, 39px);
+}
+.sandbox .hero .labPlayer .hole.face {
+  --cardw: clamp(33px, 4.8cqw, 46px);
+}
+.sandbox .seat.spot3 {
+  top: 19%;
+}
+.sandbox .spot3 .back {
+  top: auto;
+  bottom: calc(100% - 7px);
+}
+.sandbox .labRandom {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 3px);
+  transform: translateX(-50%);
+  color: #f7faff;
+  font-size: 10px;
+  background: #101920ee;
+  padding: 2px 4px;
+  border-radius: 2px;
+}
+.sandbox .seat .badge:focus-within,
+.sandbox .seat .badge:has(.labPlayer:hover) {
+  border-color: var(--mint);
+}
+.labRandomChoices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 14px;
+}
+.labRandomChoices p {
+  margin-top: 6px;
+  font-size: 12px;
+}
+.labRandomChoices .secondary {
+  width: 100%;
+  white-space: normal;
+  min-height: 40px;
+  height: auto;
 }
 .labEdit {
   display: grid;
@@ -66,10 +114,10 @@
   width: 15px;
   height: 15px;
 }
-.sandbox .turnLabel {
+.sandbox .foldLabel {
   background: #101920e6;
   padding: 3px 7px;
-  border-radius: 4px;
+  border-radius: 2px;
   font: 11px var(--mono);
 }
 .sandbox .labHint {
@@ -116,11 +164,71 @@
 .labPrice b {
   font: 13px var(--mono);
 }
-.labResults {
-  align-self: start;
-  padding: var(--pad);
+.labSidebar {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) clamp(240px, 36dvh, 348px);
   gap: 14px;
+  height: max(590px, calc(100dvh - 146px));
+  min-width: 0;
+  align-self: start;
+  position: sticky;
+  top: 12px;
 }
+.labSidebar .playInsights {
+  min-height: 0;
+  padding: var(--pad);
+}
+.labSidebar .labResults {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 10px;
+}
+.labDetails,
+.labRows {
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  min-height: 0;
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding-right: 5px;
+}
+.labDetails {
+  padding-block: 2px;
+}
+.labSidebar .labTotal {
+  min-height: 46px;
+  align-items: center;
+  column-gap: 10px;
+}
+.labSidebar .labResults p {
+  margin: 0;
+}
+.labSidebar .labSettings {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: 6px;
+}
+.labRows {
+  gap: 5px;
+}
+.labRows:focus-visible,
+.labDetails:focus-visible {
+  outline: 1px solid var(--mint);
+  outline-offset: 2px;
+}
+.labSettings > .labRow {
+  padding-right: 5px;
+  color: var(--muted);
+}
+.labSettings > p {
+  margin: 0;
+}
+.labSettings .error + p {
+  display: none;
+}
+
 .labResults h2 {
   font-size: 15px;
 }
@@ -142,7 +250,7 @@
 .labBar {
   display: flex;
   height: 9px;
-  border-radius: 12px;
+  border-radius: 6px;
   overflow: hidden;
 }
 .labBar span:first-child,
@@ -200,7 +308,7 @@
 .labShares > div > div {
   height: 7px;
   background: #293748;
-  border-radius: 8px;
+  border-radius: 4px;
 }
 .labShares > div > div > div {
   height: 100%;
@@ -258,9 +366,6 @@
   }
 }
 @container (max-width: 650px) {
-  .sandbox .labPlayer .avatar {
-    display: none;
-  }
   .sandbox .labPlayer {
     font-size: 11px;
   }
@@ -271,9 +376,21 @@
   .labEdit button {
     width: 23px;
   }
-  .labPair .mini {
-    --cardw: 21px;
-    --cardh: 27px;
+  .sandbox .labBalance {
+    font-size: 10px;
+  }
+  .sandbox .labPlayer .hole.face {
+    --cardw: 27px;
+  }
+  .sandbox .labPlayer .identity strong {
+    font-size: 11px;
+  }
+  .sandbox .labPlayer .avatar {
+    display: none;
+  }
+  .sandbox .spot1,
+  .sandbox .spot5 {
+    top: 75%;
   }
   .sandbox .stage {
     --cardw: clamp(26px, 7.7cqw, 34px);
@@ -286,13 +403,6 @@
   .sandbox .spot5 {
     left: 82%;
   }
-  .sandbox .spot3 {
-    top: 10%;
-  }
-  .sandbox .spot1,
-  .sandbox .spot5 {
-    top: 70%;
-  }
   .sandbox .streetBar {
     gap: 6px;
   }
@@ -301,5 +411,101 @@
   }
   .sandbox .pot {
     bottom: calc(100% + 6px);
+  }
+}
+
+.labRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 32px;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+}
+.labRow .term {
+  justify-self: start;
+}
+.labRow input:not([type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+  padding: 7px 5px;
+  font: 12px var(--mono);
+}
+.labRow input[type="checkbox"] {
+  accent-color: var(--mint);
+  width: 17px;
+  height: 17px;
+  justify-self: center;
+}
+.labRow:has(:checked) span {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.labSettings .error {
+  color: #ffbdbd;
+}
+.labLayer {
+  display: grid;
+  gap: 3px;
+}
+.labSizes {
+  margin-top: 6px;
+}
+.labResults .spread {
+  flex-wrap: wrap;
+}
+.sandbox dialog {
+  max-height: 90dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+html:has(.sandbox dialog[open]) {
+  overflow: hidden;
+}
+@media (max-width: 920px) {
+  .labSidebar {
+    position: static;
+    height: auto;
+    grid-template-rows: clamp(330px, 52dvh, 500px) clamp(265px, 40dvh, 355px);
+  }
+}
+@container (max-width: 650px) {
+  .sandbox .foldLabel {
+    font-size: 10px;
+    max-width: 31cqw;
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+@container (max-width: 450px) {
+  .sandbox .labBalance {
+    display: block;
+    font-size: clamp(8px, 2.8cqw, 10px);
+    max-width: 24cqw;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .sandbox .labBalance svg {
+    display: none;
+  }
+  .sandbox .labPlayer .identity strong {
+    font-size: clamp(9px, 3cqw, 11px);
+  }
+  .sandbox .seat .badge {
+    padding-inline: 4px;
+  }
+  .sandbox .labEdit button {
+    width: 21px;
+  }
+}
+@media (max-width: 510px) {
+  .sandbox .practiceHead .tools {
+    flex-wrap: wrap;
+  }
+  .sandbox .practiceHead .tools svg {
+    display: none;
+  }
+  .sandbox .practiceHead .tools button {
+    padding: 0 6px;
   }
 }
